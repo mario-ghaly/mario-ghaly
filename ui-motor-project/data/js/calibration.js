@@ -21,6 +21,8 @@
         }
         if (state.type !== "state") return;
 
+        renderRig("Cal", state.axes.pan, state.axes.tilt);
+
         for (const axis of ["pan", "tilt"]) {
             const a = state.axes[axis];
             const f = fieldsFor(axis);

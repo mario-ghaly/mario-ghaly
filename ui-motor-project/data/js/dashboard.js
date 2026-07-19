@@ -119,6 +119,7 @@
         }
 
         const { pan, tilt } = state.axes;
+        renderRig("", pan, tilt);
         panCurrent.textContent = pan.position;
         panTarget.textContent = pan.target;
         panCalibrated.textContent = pan.calibrated ? "Yes" : "No";

@@ -102,6 +102,29 @@ h2 {
     padding: 16px 18px;
 }
 
+/* --- Live rig visualization -------------------------------------------- */
+.rig-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.rig-viz {
+    width: 100%;
+    max-width: 240px;
+    height: auto;
+}
+
+.rig-viz line,
+.rig-viz rect,
+.rig-viz circle {
+    transition: all 0.12s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rig-viz line, .rig-viz rect, .rig-viz circle { transition: none; }
+}
+
 /* --- Status --------------------------------------------------------- */
 .status-row {
     display: flex;
