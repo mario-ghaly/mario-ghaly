@@ -2,13 +2,25 @@
 
 namespace AxisControl {
 
+// To add a new axis (e.g. Slider), add its enumerator here and its string
+// in axisIdToString() below - those two co-located edits are the only
+// change needed in this file. AxisManager, CommandRouter's telemetry and
+// the other core modules iterate axes generically and need no change.
 enum class AxisId {
     Pan,
     Tilt,
 };
 
 inline const char *axisIdToString(AxisId id) {
-    return id == AxisId::Pan ? "pan" : "tilt";
+    switch (id) {
+        case AxisId::Pan:
+            return "pan";
+        case AxisId::Tilt:
+            return "tilt";
+    }
+    // No default: with -Wall this makes a newly added AxisId a compile
+    // warning here until its string is provided.
+    return "unknown";
 }
 
 // Snapshot of an axis' state, used by the WebServer layer to build the

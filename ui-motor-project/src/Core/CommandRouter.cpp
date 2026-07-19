@@ -214,10 +214,13 @@ String CommandRouter::buildStateJson() const {
     JsonObject safety = doc["safety"].to<JsonObject>();
     safety["emergency"] = safetyManager_.isEmergencyActive();
 
+    // Iterate every registered axis in registration order, so telemetry
+    // covers whatever axes the composition root wired up (Pan, Tilt, and any
+    // future axis) with no change here.
     JsonObject axes = doc["axes"].to<JsonObject>();
-    for (const AxisControl::AxisId id : {AxisControl::AxisId::Pan, AxisControl::AxisId::Tilt}) {
-        const AxisControl::AxisStatus status = axisManager_.axis(id).status();
-        JsonObject a = axes[AxisControl::axisIdToString(id)].to<JsonObject>();
+    for (const auto &axisPtr : axisManager_.axes()) {
+        const AxisControl::AxisStatus status = axisPtr->status();
+        JsonObject a = axes[AxisControl::axisIdToString(status.id)].to<JsonObject>();
         a["position"] = status.currentPositionSteps;
         a["target"] = status.targetPositionSteps;
         a["speed"] = status.currentSpeedStepsPerSec;

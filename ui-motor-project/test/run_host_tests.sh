@@ -19,6 +19,9 @@ for test_src in test/host/test_*.cpp; do
         test_axis)
             sources+=(src/Axis/Axis.cpp)
             ;;
+        test_axis_manager)
+            sources+=(src/Axis/Axis.cpp src/Axis/AxisManager.cpp)
+            ;;
         test_calibration)
             sources+=(src/Axis/Axis.cpp src/Axis/AxisManager.cpp src/Calibration/CalibrationManager.cpp)
             ;;
