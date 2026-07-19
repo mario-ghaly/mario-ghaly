@@ -36,6 +36,8 @@ public:
     // Safety::SafetyManager::factoryReset().
     void forget();
 
+    void setDeviceName(const String &name) { deviceName_ = name; }
+
     NetworkStatus status() const;
 
 private:

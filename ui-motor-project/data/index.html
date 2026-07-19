@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Pan &amp; Tilt Head - Dashboard</title>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<nav class="topnav">
+    <span class="brand">Pan &amp; Tilt Head</span>
+    <a href="/index.html" class="active">Dashboard</a>
+    <a href="/calibration.html">Calibration</a>
+    <a href="/settings.html">Settings</a>
+    <a href="/about.html">About</a>
+</nav>
+
+<main>
+    <h1>Dashboard</h1>
+
+    <div class="grid">
+        <div class="card">
+            <h2>System Status</h2>
+            <div class="status-row">
+                <span class="status-label">Connection</span>
+                <span id="connBadge" class="badge muted">Connecting&hellip;</span>
+            </div>
+            <div class="status-row">
+                <span class="status-label">Motors</span>
+                <span id="motorBadge" class="badge muted">Unknown</span>
+            </div>
+            <div class="status-row">
+                <span class="status-label">Emergency Status</span>
+                <span id="emergencyBadge" class="badge ok">Clear</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Pan Axis</h2>
+            <div class="status-row"><span class="status-label">Current Position</span><span id="panCurrent">-</span></div>
+            <div class="status-row"><span class="status-label">Target Position</span><span id="panTarget">-</span></div>
+            <div class="status-row"><span class="status-label">Calibrated</span><span id="panCalibrated">-</span></div>
+        </div>
+
+        <div class="card">
+            <h2>Tilt Axis</h2>
+            <div class="status-row"><span class="status-label">Current Position</span><span id="tiltCurrent">-</span></div>
+            <div class="status-row"><span class="status-label">Target Position</span><span id="tiltTarget">-</span></div>
+            <div class="status-row"><span class="status-label">Calibrated</span><span id="tiltCalibrated">-</span></div>
+        </div>
+    </div>
+
+    <div class="card mt-16">
+        <h2>Controls</h2>
+        <div class="btn-row">
+            <button id="btnEnable" class="primary">Enable Motors</button>
+            <button id="btnDisable">Disable Motors</button>
+            <button id="btnHome">Home</button>
+            <button id="btnStop" class="danger">Stop</button>
+        </div>
+    </div>
+
+    <div class="grid mt-16">
+        <div class="card">
+            <h2>Joystick</h2>
+            <div class="joystick-wrap">
+                <div class="joystick-base" id="joystickBase">
+                    <div class="joystick-knob" id="joystickKnob"></div>
+                </div>
+                <span class="joystick-hint">Drag to pan/tilt - releases to stop smoothly</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Move To Position</h2>
+            <label for="moveToPan">Pan (steps)</label>
+            <input type="number" id="moveToPan" step="1" placeholder="0" />
+            <label for="moveToTilt">Tilt (steps)</label>
+            <input type="number" id="moveToTilt" step="1" placeholder="0" />
+            <button id="btnMoveTo" class="primary">Go</button>
+        </div>
+    </div>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="/js/common.js"></script>
+<script src="/js/ws.js"></script>
+<script src="/js/joystick.js"></script>
+<script src="/js/dashboard.js"></script>
+</body>
+</html>

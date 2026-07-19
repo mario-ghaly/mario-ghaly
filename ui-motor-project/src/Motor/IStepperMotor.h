@@ -17,6 +17,7 @@ public:
     virtual void setDirection(bool forward) = 0;
     virtual bool direction() const = 0;
     virtual void setInvertDirection(bool invert) = 0;
+    virtual bool invertDirection() const = 0;
 
     virtual void setMicrostepMode(MicrostepMode mode) = 0;
     virtual MicrostepMode microstepMode() const = 0;

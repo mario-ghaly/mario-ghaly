@@ -12,6 +12,7 @@ public:
     void setDirection(bool forward) override { forward_ = forward; }
     bool direction() const override { return forward_; }
     void setInvertDirection(bool invert) override { invertDirection_ = invert; }
+    bool invertDirection() const override { return invertDirection_; }
 
     void setMicrostepMode(Motor::MicrostepMode mode) override { mode_ = mode; }
     Motor::MicrostepMode microstepMode() const override { return mode_; }

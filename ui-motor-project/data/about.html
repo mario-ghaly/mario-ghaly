@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Pan &amp; Tilt Head - About</title>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<nav class="topnav">
+    <span class="brand">Pan &amp; Tilt Head</span>
+    <a href="/index.html">Dashboard</a>
+    <a href="/calibration.html">Calibration</a>
+    <a href="/settings.html">Settings</a>
+    <a href="/about.html" class="active">About</a>
+</nav>
+
+<main>
+    <h1>About</h1>
+
+    <div class="card">
+        <h2>Project</h2>
+        <div class="status-row"><span class="status-label">Name</span><span>UI Motor Project - Pan &amp; Tilt Head</span></div>
+        <div class="status-row"><span class="status-label">Version</span><span>1.0</span></div>
+        <div class="status-row"><span class="status-label">MCU</span><span>ESP32 DevKit V1 (DOIT)</span></div>
+        <div class="status-row"><span class="status-label">Drivers</span><span>2 &times; A4988</span></div>
+        <div class="status-row"><span class="status-label">Motors</span><span>2 &times; NEMA17</span></div>
+    </div>
+
+    <div class="card mt-16">
+        <h2>How It Works</h2>
+        <p>
+            Two independent axes - Pan and Tilt - are each driven by an
+            A4988 stepper driver under a non-blocking, acceleration-limited
+            motion profile. The ESP32 hosts a Web UI over WiFi and streams
+            live position, status and control entirely over a single
+            WebSocket connection - there is no HTTP polling.
+        </p>
+    </div>
+
+    <div class="card mt-16">
+        <h2>Important: Calibration &amp; Homing</h2>
+        <p>
+            Version 1.0 has no limit switches or absolute position encoders.
+            "Home" is simply the midpoint between the Minimum and Maximum
+            limits captured the last time you ran Calibration - it is not a
+            physical reference point the mechanism can find on its own.
+        </p>
+        <p>
+            Because of this, a saved calibration is only accurate if the
+            pan/tilt head is powered back on in the same physical position
+            it was in when you calibrated it. If the mechanism was moved by
+            hand while powered off, re-run Calibration before relying on
+            Home or the saved soft limits.
+        </p>
+    </div>
+
+    <div class="card mt-16">
+        <h2>Planned for Future Versions</h2>
+        <p class="muted">
+            Limit switches, timeline motion / keyframes, camera trigger
+            output, Bluetooth, OTA updates, and ESP32-S3-specific features
+            are intentionally not implemented in Version 1.0, but the
+            module architecture (Core / Motor / Axis / Storage / Network /
+            WebServer / Calibration / Safety / Config) was designed to add
+            them without a rewrite.
+        </p>
+    </div>
+</main>
+</body>
+</html>

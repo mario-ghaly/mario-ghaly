@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Pan &amp; Tilt Head - Settings</title>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<nav class="topnav">
+    <span class="brand">Pan &amp; Tilt Head</span>
+    <a href="/index.html">Dashboard</a>
+    <a href="/calibration.html">Calibration</a>
+    <a href="/settings.html" class="active">Settings</a>
+    <a href="/about.html">About</a>
+</nav>
+
+<main>
+    <h1>Settings</h1>
+
+    <div class="card">
+        <h2>Motion</h2>
+        <div class="field-row">
+            <div>
+                <label for="maxSpeedPan">Pan Max Speed (steps/s)</label>
+                <input type="number" id="maxSpeedPan" min="10" step="10" />
+            </div>
+            <div>
+                <label for="maxSpeedTilt">Tilt Max Speed (steps/s)</label>
+                <input type="number" id="maxSpeedTilt" min="10" step="10" />
+            </div>
+        </div>
+        <div class="field-row">
+            <div>
+                <label for="accelPan">Pan Acceleration (steps/s&sup2;)</label>
+                <input type="number" id="accelPan" min="10" step="50" />
+            </div>
+            <div>
+                <label for="accelTilt">Tilt Acceleration (steps/s&sup2;)</label>
+                <input type="number" id="accelTilt" min="10" step="50" />
+            </div>
+        </div>
+
+        <label for="microstep">Microstepping</label>
+        <select id="microstep">
+            <option value="0">Full step</option>
+            <option value="1">1/2 step</option>
+            <option value="2">1/4 step</option>
+            <option value="3">1/8 step</option>
+            <option value="4">1/16 step</option>
+        </select>
+
+        <div class="checkbox-row">
+            <input type="checkbox" id="invertPan" />
+            <label for="invertPan">Invert Pan Direction</label>
+        </div>
+        <div class="checkbox-row">
+            <input type="checkbox" id="invertTilt" />
+            <label for="invertTilt">Invert Tilt Direction</label>
+        </div>
+
+        <label for="deviceName">Device Name</label>
+        <input type="text" id="deviceName" maxlength="31" />
+
+        <button id="btnSaveSettings" class="primary">Apply Settings</button>
+        <p class="muted mt-16" style="font-size:0.82rem">
+            Changes apply immediately. Settings persistence across reboots
+            requires the Storage module (added in a later phase).
+        </p>
+    </div>
+
+    <div class="card mt-16">
+        <h2>WiFi</h2>
+        <div class="status-row">
+            <span class="status-label">Mode</span>
+            <span id="wifiMode">-</span>
+        </div>
+        <div class="status-row">
+            <span class="status-label">IP Address</span>
+            <span id="wifiIp">-</span>
+        </div>
+
+        <label for="wifiSsid" class="mt-16">Network Name (SSID)</label>
+        <input type="text" id="wifiSsid" autocomplete="off" />
+        <label for="wifiPassword">Password</label>
+        <input type="password" id="wifiPassword" autocomplete="off" />
+        <button id="btnWifiConnect" class="primary">Connect</button>
+    </div>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="/js/common.js"></script>
+<script src="/js/ws.js"></script>
+<script src="/js/settings.js"></script>
+</body>
+</html>

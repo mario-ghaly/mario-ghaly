@@ -27,6 +27,7 @@ public:
     void setDirection(bool forward) override;
     bool direction() const override { return forward_; }
     void setInvertDirection(bool invert) override { invertDirection_ = invert; }
+    bool invertDirection() const override { return invertDirection_; }
 
     void setMicrostepMode(MicrostepMode mode) override;
     MicrostepMode microstepMode() const override { return mode_; }

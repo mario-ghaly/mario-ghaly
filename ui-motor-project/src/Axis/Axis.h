@@ -41,6 +41,10 @@ public:
     float acceleration() const { return accelerationStepsPerSec2_; }
 
     void setInvertDirection(bool invert);
+    bool invertDirection() const { return motor_.invertDirection(); }
+
+    void setMicrostepMode(Motor::MicrostepMode mode) { motor_.setMicrostepMode(mode); }
+    Motor::MicrostepMode microstepMode() const { return motor_.microstepMode(); }
 
     // --- Enable / disable driver ---------------------------------------
     void setEnabled(bool enabled);
