@@ -43,6 +43,7 @@ void Axis::setEnabled(bool enabled) {
         currentSpeedStepsPerSec_ = 0.0f;
         targetPositionSteps_ = currentPositionSteps_;
         jogActive_ = false;
+        homing_ = false;
     }
 }
 
@@ -53,12 +54,14 @@ long Axis::clampToLimits(long steps) const {
 
 void Axis::setTargetPosition(long steps) {
     jogActive_ = false;
+    homing_ = false;
     targetPositionSteps_ = clampToLimits(steps);
 }
 
 void Axis::jog(float normalizedVelocity) {
     normalizedVelocity = std::min(1.0f, std::max(-1.0f, normalizedVelocity));
     lastJogCommandMs_ = clock_.millis();
+    homing_ = false;
 
     if (std::fabs(normalizedVelocity) <= Config::kJogDeadZone) {
         jogActive_ = false;
@@ -72,6 +75,7 @@ void Axis::jog(float normalizedVelocity) {
 
 void Axis::stopImmediate() {
     jogActive_ = false;
+    homing_ = false;
     currentSpeedStepsPerSec_ = 0.0f;
     targetPositionSteps_ = currentPositionSteps_;
 }
@@ -79,6 +83,7 @@ void Axis::stopImmediate() {
 bool Axis::home() {
     if (!calibrated_) return false;
     setTargetPosition(homePositionSteps_);
+    homing_ = true; // setTargetPosition() just cleared this - this move IS a home
     return true;
 }
 
@@ -249,6 +254,8 @@ AxisStatus Axis::status() const {
     s.currentSpeedStepsPerSec = currentSpeedStepsPerSec_;
     s.enabled = motor_.isEnabled();
     s.moving = isMoving();
+    s.homing = homing_ && isMoving();
+    s.jogging = jogActive_;
     s.calibrated = calibrated_;
     s.calibrating = calibrating_;
     s.calibrationMinSet = calibrationMinSet_;

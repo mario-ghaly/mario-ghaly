@@ -226,6 +226,8 @@ String CommandRouter::buildStateJson() const {
         a["speed"] = status.currentSpeedStepsPerSec;
         a["enabled"] = status.enabled;
         a["moving"] = status.moving;
+        a["homing"] = status.homing;
+        a["jogging"] = status.jogging;
         a["calibrated"] = status.calibrated;
         a["calibrating"] = status.calibrating;
         a["calMinSet"] = status.calibrationMinSet;

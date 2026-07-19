@@ -104,6 +104,7 @@ private:
     bool jogActive_ = false;
     float jogVelocity_ = 0.0f;
     uint32_t lastJogCommandMs_ = 0;
+    bool homing_ = false; // set by home(), cleared by any other motion command
 
     bool calibrated_ = false;
     bool calibrating_ = false;

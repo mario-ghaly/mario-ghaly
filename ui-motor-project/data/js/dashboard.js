@@ -3,6 +3,27 @@
     const motorBadge = document.getElementById("motorBadge");
     const emergencyBadge = document.getElementById("emergencyBadge");
 
+    const motionStatusBar = document.getElementById("motionStatusBar");
+    const motionStatusValue = document.getElementById("motionStatusValue");
+    const btnEnable = document.getElementById("btnEnable");
+    const btnHome = document.getElementById("btnHome");
+    const btnStop = document.getElementById("btnStop");
+
+    // Single source of truth for "what is the machine doing right now" -
+    // both the always-visible Motion Status bar and the button active
+    // states below are driven from this one priority order, so they can
+    // never disagree with each other.
+    function motionStatusFor(state) {
+        const { pan, tilt } = state.axes;
+        if (state.safety.emergency) return { cls: "estop", label: "Emergency Stop" };
+        if (pan.calibrating || tilt.calibrating) return { cls: "calibrating", label: "Calibration" };
+        if (pan.homing || tilt.homing) return { cls: "homing", label: "Homing" };
+        if (pan.jogging || tilt.jogging) return { cls: "busy", label: "Jogging" };
+        if (pan.moving || tilt.moving) return { cls: "busy", label: "Moving" };
+        if (pan.enabled || tilt.enabled) return { cls: "", label: "Idle" };
+        return { cls: "", label: "Disabled" };
+    }
+
     const panCurrent = document.getElementById("panCurrent");
     const panTarget = document.getElementById("panTarget");
     const panCalibrated = document.getElementById("panCalibrated");
@@ -16,6 +37,13 @@
         } else {
             setBadge(connBadge, "Disconnected", "danger");
             setBadge(motorBadge, "Unknown", "muted");
+            // Lost the link to the device - stop showing a state we can no
+            // longer vouch for.
+            motionStatusBar.className = "status-bar";
+            motionStatusValue.textContent = "Unknown";
+            btnEnable.classList.remove("state-on");
+            btnHome.classList.remove("state-active");
+            btnStop.classList.remove("state-active");
         }
     });
 
@@ -110,6 +138,17 @@
         } else {
             setBadge(emergencyBadge, "Clear", "ok");
         }
+
+        // Motion Status bar: always visible, one line of truth for machine state.
+        const status = motionStatusFor(state);
+        motionStatusBar.className = "status-bar" + (status.cls ? " " + status.cls : "");
+        motionStatusValue.textContent = status.label;
+
+        // Buttons carry their own state too, so the operator reads it off
+        // the control itself, not just the status line.
+        btnEnable.classList.toggle("state-on", anyEnabled);
+        btnHome.classList.toggle("state-active", pan.homing || tilt.homing);
+        btnStop.classList.toggle("state-active", state.safety.emergency);
     });
 
     document.getElementById("btnEnable").addEventListener("click", () => {

@@ -32,6 +32,8 @@ struct AxisStatus {
     float currentSpeedStepsPerSec = 0.0f; // signed: sign is direction of travel
     bool enabled = false;
     bool moving = false;
+    bool homing = false;  // true while executing a home() move specifically
+    bool jogging = false; // true while a joystick/jog command is actively driving this axis
     bool calibrated = false;
     bool calibrating = false;
     bool calibrationMinSet = false;

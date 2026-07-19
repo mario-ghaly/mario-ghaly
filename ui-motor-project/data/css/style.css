@@ -167,6 +167,108 @@ button.primary:hover { background: var(--accent-hover); }
 button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 button.danger:hover { background: #f16064; }
 
+/* --- Stateful buttons: the user should read machine state off the
+   controls themselves, not just the status text. ----------------------- */
+button.state-on {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #06210f;
+}
+button.state-on:hover { background: #3ddb82; }
+
+button.state-active {
+    border-color: var(--warn);
+    color: var(--warn);
+    box-shadow: 0 0 0 3px rgba(224, 166, 52, 0.18);
+    animation: btnActivePulse 1s ease-in-out infinite;
+}
+
+button.danger.state-active {
+    background: var(--danger);
+    box-shadow: 0 0 0 5px rgba(229, 72, 77, 0.22);
+    animation: btnDangerPulse 0.9s ease-in-out infinite;
+}
+
+@keyframes btnActivePulse {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(224, 166, 52, 0.18); }
+    50% { box-shadow: 0 0 0 7px rgba(224, 166, 52, 0.04); }
+}
+
+@keyframes btnDangerPulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(229, 72, 77, 0.3); }
+    50% { box-shadow: 0 0 0 9px rgba(229, 72, 77, 0.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button.state-active, button.danger.state-active { animation: none; }
+}
+
+/* --- Motion Status: always-visible, single source of truth for what the
+   machine is doing right now. ------------------------------------------- */
+.status-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 18px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    margin-bottom: 16px;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.status-bar-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.status-bar-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+
+.status-bar-value {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-left: auto;
+}
+
+.status-bar.busy .status-bar-dot,
+.status-bar.homing .status-bar-dot,
+.status-bar.calibrating .status-bar-dot {
+    animation: statusDotPulse 1.1s ease-in-out infinite;
+}
+.status-bar.estop .status-bar-dot { animation: statusDotPulse 0.6s ease-in-out infinite; }
+
+.status-bar.busy { border-color: rgba(79, 140, 255, 0.4); }
+.status-bar.busy .status-bar-dot { background: var(--accent); box-shadow: 0 0 0 4px rgba(79, 140, 255, 0.16); }
+
+.status-bar.homing,
+.status-bar.calibrating { border-color: rgba(224, 166, 52, 0.4); }
+.status-bar.homing .status-bar-dot,
+.status-bar.calibrating .status-bar-dot { background: var(--warn); box-shadow: 0 0 0 4px rgba(224, 166, 52, 0.16); }
+
+.status-bar.estop {
+    border-color: rgba(229, 72, 77, 0.5);
+    background: rgba(229, 72, 77, 0.07);
+}
+.status-bar.estop .status-bar-dot { background: var(--danger); box-shadow: 0 0 0 4px rgba(229, 72, 77, 0.22); }
+.status-bar.estop .status-bar-value { color: var(--danger); }
+
+@keyframes statusDotPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .status-bar-dot { animation: none !important; }
+}
+
 /* --- Forms -------------------------------------------------------------- */
 label {
     display: block;

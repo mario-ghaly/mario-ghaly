@@ -136,6 +136,72 @@ TEST_CASE(home_fails_when_not_calibrated) {
     return true;
 }
 
+TEST_CASE(status_reports_homing_only_while_a_home_move_is_in_flight) {
+    FakeClock clock;
+    FakeStepperMotor motor;
+    Axis axis(AxisId::Pan, motor, clock);
+    axis.begin();
+    axis.setEnabled(true);
+    axis.setMaxSpeed(1200.0f);
+    axis.setAcceleration(4000.0f);
+    axis.applyStoredCalibration(-200, 400, true);
+
+    CHECK(!axis.status().homing); // idle before any home() call
+
+    CHECK(axis.home());
+    runFor(axis, clock, 50'000); // a little underway, not yet arrived
+    CHECK(axis.status().homing);
+    CHECK(axis.status().moving);
+
+    runFor(axis, clock, 3'000'000); // let it arrive
+    CHECK(!axis.status().moving);
+    CHECK(!axis.status().homing); // homing clears once arrived, even though home() was never re-called
+    return true;
+}
+
+TEST_CASE(setTargetPosition_and_stopImmediate_cancel_the_homing_flag) {
+    FakeClock clock;
+    FakeStepperMotor motor;
+    Axis axis(AxisId::Pan, motor, clock);
+    axis.begin();
+    axis.setEnabled(true);
+    axis.setMaxSpeed(1200.0f);
+    axis.setAcceleration(4000.0f);
+    axis.applyStoredCalibration(-200, 400, true);
+
+    axis.home();
+    runFor(axis, clock, 50'000);
+    CHECK(axis.status().homing);
+
+    axis.setTargetPosition(300); // an ordinary move-to should no longer read as "homing"
+    CHECK(!axis.status().homing);
+
+    axis.home();
+    runFor(axis, clock, 50'000);
+    CHECK(axis.status().homing);
+    axis.stopImmediate();
+    CHECK(!axis.status().homing);
+    return true;
+}
+
+TEST_CASE(status_reports_jogging_only_while_jog_is_actively_driving) {
+    FakeClock clock;
+    FakeStepperMotor motor;
+    Axis axis(AxisId::Pan, motor, clock);
+    axis.begin();
+    axis.setEnabled(true);
+    axis.setMaxSpeed(1000.0f);
+    axis.setAcceleration(2000.0f);
+
+    CHECK(!axis.status().jogging);
+    axis.jog(0.6f);
+    CHECK(axis.status().jogging);
+
+    axis.jog(0.0f); // release, below the dead zone
+    CHECK(!axis.status().jogging);
+    return true;
+}
+
 TEST_CASE(jog_dead_man_timeout_stops_axis) {
     FakeClock clock;
     FakeStepperMotor motor;
