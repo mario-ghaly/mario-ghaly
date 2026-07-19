@@ -1,0 +1,53 @@
+name: UI Motor Project - Firmware Build
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "ui-motor-project/**"
+      - ".github/workflows/ui-motor-project-build.yml"
+  pull_request:
+    paths:
+      - "ui-motor-project/**"
+
+jobs:
+  build:
+    name: PlatformIO build (${{ matrix.env }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        env: [esp32dev, esp32-s3-devkitc-1]
+    defaults:
+      run:
+        working-directory: ui-motor-project
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('ui-motor-project/platformio.ini') }}
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Build firmware
+        run: pio run -e ${{ matrix.env }}
+
+  native-tests:
+    name: Host-side unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui-motor-project
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run host unit tests
+        run: ./test/run_host_tests.sh
