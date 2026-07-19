@@ -19,11 +19,13 @@ bool parseAxisId(const char *s, AxisControl::AxisId &out) {
 } // namespace
 
 CommandRouter::CommandRouter(AxisControl::AxisManager &axisManager, Network::NetworkManager &networkManager,
-                              Safety::SafetyManager &safetyManager, Calibration::CalibrationManager &calibrationManager)
+                              Safety::SafetyManager &safetyManager, Calibration::CalibrationManager &calibrationManager,
+                              Storage::StorageManager &storageManager)
     : axisManager_(axisManager),
       networkManager_(networkManager),
       safetyManager_(safetyManager),
-      calibrationManager_(calibrationManager) {}
+      calibrationManager_(calibrationManager),
+      storageManager_(storageManager) {}
 
 String CommandRouter::handleCommand(const String &json) {
     JsonDocument doc;
@@ -50,6 +52,10 @@ String CommandRouter::handleCommand(const String &json) {
         handleSettingsSet(doc.as<JsonObjectConst>());
     } else if (strncmp(cmd, "cal", 3) == 0) {
         return handleCalibration(cmd, doc.as<JsonObjectConst>());
+    } else if (strncmp(cmd, "preset", 6) == 0) {
+        return handlePreset(cmd, doc.as<JsonObjectConst>());
+    } else if (strcmp(cmd, "factoryReset") == 0) {
+        safetyManager_.factoryReset(); // does not return - the device reboots
     }
     return "";
 }
@@ -89,6 +95,20 @@ void CommandRouter::handleSettingsSet(JsonObjectConst cmd) {
     if (!cmd["deviceName"].isNull()) {
         networkManager_.setDeviceName(cmd["deviceName"].as<String>());
     }
+    persistCurrentSettings();
+}
+
+void CommandRouter::persistCurrentSettings() {
+    Storage::MotionSettings s;
+    s.maxSpeedPan = axisManager_.pan().maxSpeed();
+    s.maxSpeedTilt = axisManager_.tilt().maxSpeed();
+    s.accelPan = axisManager_.pan().acceleration();
+    s.accelTilt = axisManager_.tilt().acceleration();
+    s.microstep = static_cast<uint8_t>(axisManager_.pan().microstepMode());
+    s.invertPan = axisManager_.pan().invertDirection();
+    s.invertTilt = axisManager_.tilt().invertDirection();
+    s.deviceName = networkManager_.status().deviceName;
+    storageManager_.saveSettings(s);
 }
 
 String CommandRouter::ackJson(bool ok, const std::string &message) {
@@ -116,12 +136,56 @@ String CommandRouter::handleCalibration(const char *cmd, JsonObjectConst cmdObj)
         result = calibrationManager_.setMaximum(axisId);
     } else if (strcmp(cmd, "calSave") == 0) {
         result = calibrationManager_.save(axisId);
+        if (result.success) {
+            const AxisControl::AxisStatus status = axisManager_.axis(axisId).status();
+            storageManager_.saveCalibration(axisId, {status.minLimitSteps, status.maxLimitSteps, true});
+        }
     } else if (strcmp(cmd, "calCancel") == 0) {
         result = calibrationManager_.cancel(axisId);
     } else {
         return "";
     }
     return ackJson(result.success, result.message);
+}
+
+String CommandRouter::handlePreset(const char *cmd, JsonObjectConst cmdObj) {
+    if (strcmp(cmd, "presetSave") == 0) {
+        const String name = cmdObj["name"] | "Preset";
+        const long pan = axisManager_.pan().status().currentPositionSteps;
+        const long tilt = axisManager_.tilt().status().currentPositionSteps;
+        const uint8_t id = storageManager_.savePreset(name, pan, tilt);
+        return ackJson(id != 0, id != 0 ? "Position saved" : "Preset storage is full");
+    }
+
+    if (strcmp(cmd, "presetRename") == 0) {
+        const uint8_t id = cmdObj["id"] | 0;
+        const String name = cmdObj["name"] | "";
+        const bool ok = name.length() > 0 && storageManager_.renamePreset(id, name);
+        return ackJson(ok, ok ? "Preset renamed" : "Preset not found");
+    }
+
+    if (strcmp(cmd, "presetDelete") == 0) {
+        const uint8_t id = cmdObj["id"] | 0;
+        const bool ok = storageManager_.deletePreset(id);
+        return ackJson(ok, ok ? "Preset deleted" : "Preset not found");
+    }
+
+    if (strcmp(cmd, "presetMoveTo") == 0) {
+        if (safetyManager_.isEmergencyActive()) {
+            return ackJson(false, "Clear the emergency stop first");
+        }
+        const uint8_t id = cmdObj["id"] | 0;
+        for (const Storage::Preset &p : storageManager_.loadPresets()) {
+            if (p.id == id) {
+                axisManager_.pan().setTargetPosition(p.panSteps);
+                axisManager_.tilt().setTargetPosition(p.tiltSteps);
+                return ackJson(true, "Moving to preset");
+            }
+        }
+        return ackJson(false, "Preset not found");
+    }
+
+    return "";
 }
 
 String CommandRouter::buildStateJson() const {
@@ -179,6 +243,15 @@ String CommandRouter::buildStateJson() const {
     settings["invertPan"] = axisManager_.pan().invertDirection();
     settings["invertTilt"] = axisManager_.tilt().invertDirection();
     settings["deviceName"] = netStatus.deviceName;
+
+    JsonArray presets = doc["presets"].to<JsonArray>();
+    for (const Storage::Preset &p : storageManager_.loadPresets()) {
+        JsonObject item = presets.add<JsonObject>();
+        item["id"] = p.id;
+        item["name"] = p.name;
+        item["pan"] = p.panSteps;
+        item["tilt"] = p.tiltSteps;
+    }
 
     String out;
     serializeJson(doc, out);

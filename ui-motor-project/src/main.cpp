@@ -9,14 +9,15 @@
 #include "Motor/StepperMotor.h"
 #include "Network/NetworkManager.h"
 #include "Safety/SafetyManager.h"
+#include "Storage/StorageManager.h"
 #include "Storage/WiFiCredentialsStore.h"
 #include "WebServer/WebServerManager.h"
 #include "WebServer/WebSocketManager.h"
 
-// Phase 5 bring-up: adds the manual Calibration workflow on top of the Web
-// UI/WebSocket protocol, motor/axis control and WiFi. Storage/Presets/
-// Settings persistence and Factory Reset (Phase 6) are added next; this
-// will become Core::Application once every subsystem exists.
+// Phase 6 bring-up: all subsystems now exist and are wired together -
+// Storage (Settings/Calibration/Presets, on top of the WiFi credentials
+// store from Phase 3) plus Factory Reset. Settings and calibration saved
+// in a previous session are restored on boot before WiFi/WebSocket come up.
 
 Core::ArduinoClock clock;
 Motor::StepperMotor panMotor(Config::kPanMotorPins, Config::kMicrostepPins);
@@ -26,14 +27,39 @@ AxisControl::AxisManager axisManager(panMotor, tiltMotor, clock);
 Storage::WiFiCredentialsStore wifiCredentials;
 Network::NetworkManager networkManager(wifiCredentials);
 
-Safety::SafetyManager safetyManager(axisManager);
+Storage::StorageManager storageManager;
+Safety::SafetyManager safetyManager(axisManager, storageManager, networkManager);
 Calibration::CalibrationManager calibrationManager(axisManager);
 
 WebUI::WebServerManager webServerManager;
 WebUI::WebSocketManager webSocketManager;
-Core::CommandRouter commandRouter(axisManager, networkManager, safetyManager, calibrationManager);
+Core::CommandRouter commandRouter(axisManager, networkManager, safetyManager, calibrationManager, storageManager);
 
 uint32_t lastBroadcastMs = 0;
+
+Storage::MotionSettings restoreSavedState() {
+    const Storage::MotionSettings settings = storageManager.loadSettings();
+    axisManager.pan().setMaxSpeed(settings.maxSpeedPan);
+    axisManager.tilt().setMaxSpeed(settings.maxSpeedTilt);
+    axisManager.pan().setAcceleration(settings.accelPan);
+    axisManager.tilt().setAcceleration(settings.accelTilt);
+    axisManager.pan().setInvertDirection(settings.invertPan);
+    axisManager.tilt().setInvertDirection(settings.invertTilt);
+    const auto microstepMode = static_cast<Motor::MicrostepMode>(settings.microstep);
+    axisManager.pan().setMicrostepMode(microstepMode);
+    axisManager.tilt().setMicrostepMode(microstepMode);
+
+    // NOTE: a saved calibration is only physically valid if the mechanism
+    // is powered back on in the same position it was in when calibration
+    // was last saved - there is no absolute encoder to verify this. See
+    // the About page for the full explanation shown to the user.
+    for (const AxisControl::AxisId id : {AxisControl::AxisId::Pan, AxisControl::AxisId::Tilt}) {
+        const Storage::AxisCalibrationData cal = storageManager.loadCalibration(id);
+        axisManager.axis(id).applyStoredCalibration(cal.minSteps, cal.maxSteps, cal.calibrated);
+    }
+
+    return settings;
+}
 
 void setup() {
     Serial.begin(115200);
@@ -42,7 +68,8 @@ void setup() {
     tiltMotor.begin();
     axisManager.begin();
 
-    networkManager.begin(Config::kDefaultDeviceName);
+    const Storage::MotionSettings settings = restoreSavedState();
+    networkManager.begin(settings.deviceName);
 
     webSocketManager.begin(webServerManager.server());
     webSocketManager.onMessage([](String message) {

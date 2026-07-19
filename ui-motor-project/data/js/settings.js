@@ -49,4 +49,12 @@
         PanTiltSocket.send({ cmd: "wifiConnect", ssid, password: el("wifiPassword").value });
         showToast("Connecting to " + ssid + "…");
     });
+
+    el("btnFactoryReset").addEventListener("click", () => {
+        if (!confirm("This erases all calibration, presets, settings and WiFi credentials, and restarts the device. Continue?")) {
+            return;
+        }
+        PanTiltSocket.send({ cmd: "factoryReset" });
+        showToast("Factory reset - device is restarting…");
+    });
 })();

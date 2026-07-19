@@ -19,8 +19,76 @@
         }
     });
 
+    const presetList = document.getElementById("presetList");
+    const presetEmpty = document.getElementById("presetEmpty");
+
+    function renderPresets(presets) {
+        presetList.innerHTML = "";
+        presetEmpty.style.display = presets.length === 0 ? "block" : "none";
+
+        for (const preset of presets) {
+            const row = document.createElement("div");
+            row.className = "preset-row";
+
+            const name = document.createElement("span");
+            name.className = "preset-name";
+            name.textContent = preset.name;
+
+            const actions = document.createElement("div");
+            actions.className = "btn-row";
+
+            const moveBtn = document.createElement("button");
+            moveBtn.className = "primary";
+            moveBtn.textContent = "Move To";
+            moveBtn.addEventListener("click", () => PanTiltSocket.send({ cmd: "presetMoveTo", id: preset.id }));
+
+            const renameBtn = document.createElement("button");
+            renameBtn.textContent = "Rename";
+            renameBtn.addEventListener("click", () => {
+                const newName = prompt("Rename preset", preset.name);
+                if (newName && newName.trim()) {
+                    PanTiltSocket.send({ cmd: "presetRename", id: preset.id, name: newName.trim() });
+                }
+            });
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.className = "danger";
+            deleteBtn.textContent = "Delete";
+            deleteBtn.addEventListener("click", () => {
+                if (confirm(`Delete preset "${preset.name}"?`)) {
+                    PanTiltSocket.send({ cmd: "presetDelete", id: preset.id });
+                }
+            });
+
+            actions.append(moveBtn, renameBtn, deleteBtn);
+            row.append(name, actions);
+            presetList.appendChild(row);
+        }
+    }
+
+    document.getElementById("btnSavePreset").addEventListener("click", () => {
+        const nameInput = document.getElementById("presetName");
+        const name = nameInput.value.trim() || "Preset";
+        PanTiltSocket.send({ cmd: "presetSave", name });
+        nameInput.value = "";
+    });
+
+    let lastPresetsJson = "";
+
     PanTiltSocket.onState((state) => {
+        if (state.type === "ack") {
+            showToast(state.message);
+            return;
+        }
         if (state.type !== "state") return;
+
+        // Presets rarely change - avoid rebuilding the list DOM on every
+        // ~100ms state broadcast.
+        const presetsJson = JSON.stringify(state.presets || []);
+        if (presetsJson !== lastPresetsJson) {
+            lastPresetsJson = presetsJson;
+            renderPresets(state.presets || []);
+        }
 
         const { pan, tilt } = state.axes;
         panCurrent.textContent = pan.position;

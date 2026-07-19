@@ -64,8 +64,7 @@
 
         <button id="btnSaveSettings" class="primary">Apply Settings</button>
         <p class="muted mt-16" style="font-size:0.82rem">
-            Changes apply immediately. Settings persistence across reboots
-            requires the Storage module (added in a later phase).
+            Changes apply immediately and are saved to flash.
         </p>
     </div>
 
@@ -85,6 +84,16 @@
         <label for="wifiPassword">Password</label>
         <input type="password" id="wifiPassword" autocomplete="off" />
         <button id="btnWifiConnect" class="primary">Connect</button>
+    </div>
+
+    <div class="card mt-16">
+        <h2>Factory Reset</h2>
+        <p class="muted" style="font-size:0.85rem">
+            Erases all saved calibration, presets, settings and WiFi
+            credentials, then restarts the device into Access Point setup
+            mode. This cannot be undone.
+        </p>
+        <button id="btnFactoryReset" class="danger">Factory Reset</button>
     </div>
 </main>
 
