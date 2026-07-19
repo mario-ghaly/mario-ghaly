@@ -1,18 +1,37 @@
-# UI Motor Project - Pan & Tilt Head (v1.0)
+# UI Motor Project — Pan & Tilt Head (v1.0)
 
-Firmware and Web UI for a dual-axis Pan & Tilt Head: an ESP32 driving two
-NEMA17 steppers through two A4988 drivers, controlled from a dark,
-responsive Web UI over WebSocket - no HTTP polling.
+Firmware and Web UI for a dual-axis Pan & Tilt Head: an **ESP32** driving two
+**NEMA17** steppers through two **A4988** drivers, controlled from a dark,
+responsive Web UI over **WebSocket** — no HTTP polling.
+
+- Production-quality, modular, object-oriented embedded C++ (C++17).
+- Non-blocking motion (accel-limited trapezoidal profile, no `delay()` in the control path).
+- Two fully independent axes; hardware isolated behind interfaces so core logic is host-unit-tested.
+
+---
+
+## Table of Contents
+1. [Hardware](#hardware)
+2. [Build Instructions](#build-instructions)
+3. [Flash Instructions](#flash-instructions)
+4. [Configuration](#configuration)
+5. [Folder Overview](#folder-overview)
+6. [Testing](#testing)
+7. [WebSocket Protocol](#websocket-protocol)
+8. [Known Limitation: Calibration & Reboot](#known-limitation-calibration--reboot)
+9. [Future Roadmap](#future-roadmap)
+
+---
 
 ## Hardware
 
 | | |
 |---|---|
-| MCU | ESP32 DevKit V1 (DOIT). ESP32-S3 build target reserved for the future, no S3-specific code yet. |
-| Drivers | 2 x A4988 |
-| Motors | 2 x NEMA17 |
-| Power | 12V DC (motors) |
-| Comms | USB (flashing/serial) + WiFi (control) |
+| MCU | ESP32 DevKit V1 (DOIT). ESP32-S3 build target reserved for the future; no S3-specific code yet. |
+| Drivers | 2 × A4988 |
+| Motors | 2 × NEMA17 |
+| Power | 12 V DC (motors) |
+| Comms | USB (flashing / serial) + WiFi (control) |
 
 ### Pinout (`src/Config/Pins.h`)
 
@@ -22,121 +41,180 @@ responsive Web UI over WebSocket - no HTTP polling.
 | DIR | GPIO26 | GPIO33 |
 | ENABLE | GPIO27 | GPIO14 |
 
-MS1/MS2/MS3 (shared by both drivers - microstepping is a single global
-setting): GPIO18 / GPIO19 / GPIO21.
+MS1 / MS2 / MS3 (shared by both drivers — microstepping is a single global
+setting): **GPIO18 / GPIO19 / GPIO21**.
 
-Adjust `src/Config/Pins.h` to match your wiring before flashing.
+Onboard status LED: GPIO2. Factory-reset strap (reserved): GPIO4.
 
-## Building
+> Edit `src/Config/Pins.h` to match your wiring before flashing. It is the
+> only file that needs to change for a different board layout.
+
+---
+
+## Build Instructions
 
 This is a standard [PlatformIO](https://platformio.org/) project.
 
-```
-pio run -e esp32dev          # build
-pio run -e esp32dev -t upload -t monitor   # flash + serial monitor
-pio run -e esp32dev -t uploadfs            # upload the Web UI (data/) to LittleFS
+```bash
+# from the ui-motor-project/ directory:
+pio run                       # build the default env (esp32dev)
+pio run -e esp32-s3-devkitc-1 # build the reserved S3 target
 ```
 
-Both firmware and the LittleFS filesystem image need to be uploaded - the
-Web UI is served from LittleFS, not compiled into the binary.
+Requirements: PlatformIO Core (`pip install platformio`) or the PlatformIO
+IDE extension. The espressif32 platform, Arduino framework and the three
+libraries below are fetched automatically on the first build.
 
-> **Note on this repository's build environment:** the sandbox this project
-> was developed in has no network access to the PlatformIO package
-> registry, so `pio run` could not be executed here to verify the ESP32
-> build. The architecture was written for correctness under manual review,
-> and `.github/workflows/ui-motor-project-build.yml` runs the real
-> `pio run` (both `esp32dev` and `esp32-s3-devkitc-1`) plus the host test
-> suite on every push - check that workflow's status for build
-> verification, or run `pio run` locally/in CI with normal network access.
+> **Note on this repository's sandbox:** the environment this was developed
+> in has no network access to the PlatformIO package registry, so `pio run`
+> could not be executed here. `.github/workflows/ui-motor-project-build.yml`
+> runs the real `pio run` for **both** board targets plus the host test
+> suite on every push — that workflow is the build-verification source of
+> truth. Locally, any machine with normal network access builds it directly.
+
+---
+
+## Flash Instructions
+
+Two artifacts must be uploaded: the **firmware** and the **LittleFS
+filesystem image** (the Web UI in `data/` is served from flash, not compiled
+into the binary).
+
+```bash
+pio run -t upload            # 1. flash firmware over USB
+pio run -t uploadfs          # 2. upload data/ (Web UI) to the LittleFS partition
+pio device monitor           # optional: serial console @ 115200 baud
+```
+
+First-boot flow after flashing:
+
+1. Device finds no saved WiFi credentials → starts an Access Point
+   `PanTilt-Setup-XXXXXX` (password `pantilt123`), static IP **192.168.4.1**.
+2. Join that AP, browse to `http://192.168.4.1`, open **Settings → WiFi**, and
+   submit your network credentials.
+3. The device reconnects to your WiFi automatically on subsequent boots, and
+   falls back to the Access Point if it can't.
+
+---
+
+## Configuration
+
+All tunables live under `src/Config/` — no magic numbers elsewhere.
+
+| File | Purpose | Typical edits |
+|---|---|---|
+| `Config/Pins.h` | GPIO pin map for both A4988 drivers + shared microstep pins, status LED, factory-reset strap. | Match your wiring / board. |
+| `Config/Defaults.h` | First-boot defaults and system-wide constants. | Speed/accel defaults, microstep default, AP SSID prefix & password, static-IP octets, STA connect timeout, state-broadcast rate (10 Hz), jog dead-man timeout (400 ms), max presets, NVS namespace names. |
+
+Runtime-adjustable settings (speed, acceleration, microstepping, direction
+invert, device name, WiFi) are changed from the **Settings** page and
+persisted to flash — no rebuild needed. `Config/Defaults.h` only supplies the
+values used before anything has been saved.
+
+---
+
+## Folder Overview
+
+```
+ui-motor-project/
+├── platformio.ini          # build config: esp32dev (default) + esp32-s3 envs, LittleFS
+├── README.md               # this file
+├── src/                     # firmware (C++17)
+│   ├── main.cpp             # composition root: constructs & wires modules, owns loop()
+│   ├── Config/              # pins + defaults (constants only, no logic)
+│   ├── Core/                # Clock abstraction, ArduinoClock, CommandRouter (protocol)
+│   ├── Motor/               # A4988 driver (StepperMotor) behind IStepperMotor + microstepping
+│   ├── Axis/                # Axis (motion profile + calibration state), AxisManager
+│   ├── Calibration/         # CalibrationManager (manual set-min/max/save workflow)
+│   ├── Safety/              # SafetyManager (emergency stop latch, factory reset)
+│   ├── Storage/             # StorageManager + WiFiCredentialsStore (Preferences/NVS)
+│   ├── Network/             # NetworkManager (AP / STA / auto-fallback state machine)
+│   └── WebServer/           # WebServerManager (LittleFS static) + WebSocketManager (transport)
+├── data/                    # Web UI → LittleFS (vanilla HTML/CSS/JS, no build step)
+│   ├── index.html           # Dashboard
+│   ├── calibration.html     # Calibration
+│   ├── settings.html        # Settings + WiFi + Factory Reset
+│   ├── about.html           # About + calibration/homing caveat
+│   ├── css/style.css        # dark responsive theme
+│   └── js/                  # ws, joystick, common, dashboard, calibration, settings
+└── test/                    # host-side unit tests (plain g++, no ESP32 toolchain)
+    ├── run_host_tests.sh
+    └── host/                # TestFramework, FakeClock, FakeStepperMotor, test_axis, test_calibration
+```
+
+---
 
 ## Testing
 
 Pure motion/calibration logic (`Axis`, `AxisManager`, `CalibrationManager`)
-depends only on injectable `Core::IClock` and `Motor::IStepperMotor`
-interfaces, not on Arduino/ESP32 APIs, so it's covered by host-side unit
-tests that build and run with a plain `g++` - no ESP32 toolchain needed:
+depends only on the injectable `Core::IClock` and `Motor::IStepperMotor`
+interfaces — never on Arduino/ESP32 APIs — so it is covered by host-side
+unit tests that build and run with a plain `g++`:
 
-```
-./test/run_host_tests.sh
-```
-
-This is the fastest way to verify a change to the motion profile,
-calibration workflow, or safety limits didn't break anything, and it's
-what caught (and let us fix) a target-arrival overshoot bug during
-development - see `test/host/test_axis.cpp`.
-
-Everything touching real hardware or flash (`StepperMotor`, `NetworkManager`,
-`StorageManager`, `WebServer*`, `CommandRouter`) is reviewed by hand and
-exercised via the PlatformIO build in CI; it isn't part of the host suite
-since it needs Arduino/ESP32 headers.
-
-## Architecture
-
-```
-Config       pins.h / defaults.h - no logic, just constants
-Core         Clock abstraction, ArduinoClock, CommandRouter (WebSocket <-> domain), main.cpp wiring
-Motor        StepperMotor (A4988 GPIO driver) behind IStepperMotor
-Axis         Axis (accel-limited motion profile + calibration state), AxisManager (owns Pan/Tilt)
-Calibration  CalibrationManager - coordinates the manual calibration workflow
-Safety       SafetyManager - emergency stop latch, Factory Reset
-Storage      StorageManager (Settings/Calibration/Presets), WiFiCredentialsStore - both Preferences/NVS-backed
-Network      NetworkManager - AP/STA state machine
-WebServer    WebServerManager (LittleFS static files), WebSocketManager (transport)
-data/        The Web UI itself: Dashboard, Calibration, Settings, About (vanilla HTML/CSS/JS, no build step)
+```bash
+./test/run_host_tests.sh      # 13 tests: 9 motion-profile + 4 calibration
 ```
 
-Each axis (Pan, Tilt) is a fully independent `Axis` instance: its own
-position/target/speed/acceleration/limits/enabled/calibration state, and
-its own `StepperMotor`. `AxisManager` only fans out whole-system commands
-(enable both, home both, stop both) - it never couples their motion.
+This is the fastest way to confirm a change to the motion profile,
+calibration workflow, or soft limits didn't regress; it is what caught and
+let us fix a target-arrival overshoot bug during development
+(`test/host/test_axis.cpp`). Hardware/flash-coupled code (`StepperMotor`,
+`NetworkManager`, `StorageManager`, `WebServer*`, `CommandRouter`) is
+verified by the CI `pio run`.
 
-### WebSocket protocol
+---
 
-Single endpoint, `/ws`, JSON both ways.
+## WebSocket Protocol
 
-**Client -> server commands** (`{"cmd": "...", ...}`):
-`enable`, `disable`, `home`, `stop`, `jog {pan, tilt}` (normalized -1..1,
-call repeatedly while held - a 400ms dead-man timeout auto-stops a
-dropped joystick stream), `moveTo {pan, tilt}` (absolute steps),
+Single endpoint `/ws`, JSON both directions.
+
+**Client → server** (`{"cmd": "...", ...}`):
+`enable`, `disable`, `home`, `stop`,
+`jog {pan, tilt}` (normalized −1..1, send repeatedly while held; a 400 ms
+dead-man timeout auto-stops a dropped stream),
+`moveTo {pan, tilt}` (absolute steps),
 `wifiConnect {ssid, password}`, `settingsSet {...}`,
-`calBegin/calSetMin/calSetMax/calSave/calCancel {axis: "pan"|"tilt"}`,
+`calBegin|calSetMin|calSetMax|calSave|calCancel {axis:"pan"|"tilt"}`,
 `presetSave {name}` / `presetRename {id, name}` / `presetDelete {id}` /
 `presetMoveTo {id}`, `factoryReset`.
 
-**Server -> client:**
-- A `{"type":"state", ...}` snapshot broadcast to all clients roughly
-  every 100ms: network status, emergency status, both axes' full
-  `AxisStatus`, live settings, and the presets list.
-- A `{"type":"ack","ok":bool,"message":"..."}` reply for commands that can
-  fail for reasons the UI should explain (calibration, presets).
+**Server → client:**
+- `{"type":"state", ...}` broadcast to all clients ~every 100 ms: network
+  status, emergency status, both axes' full status, live settings, presets list.
+- `{"type":"ack","ok":<bool>,"message":"..."}` for commands that can fail in a
+  way the UI should explain (calibration, presets).
 
-## Known limitation: calibration survives reboot only if the mechanism didn't move
+---
 
-Version 1.0 has no limit switches or absolute position encoder (by design -
-see "Future Features" below). `currentPositionSteps` always starts at 0 on
-boot, counted only from wherever the mechanism physically is when powered
-on. A calibration saved in a previous session is only physically accurate
-if the pan/tilt head is powered back on in the same position it was in
-when you last calibrated it. If it was moved by hand while powered off,
-re-run Calibration. This is explained on the Web UI's About page.
+## Known Limitation: Calibration & Reboot
 
-## Explicitly not implemented in v1.0
+Version 1.0 has no limit switches or absolute position encoder (by design —
+see the roadmap). `currentPositionSteps` always starts at 0 on boot, counted
+only from wherever the mechanism physically is at power-on. A calibration
+saved in a previous session is therefore only physically accurate if the head
+is powered back on in the same position it was in when last calibrated. If it
+was moved by hand while powered off, re-run Calibration. This is surfaced to
+the user on the **About** page.
 
-Per spec, these are intentionally deferred to keep v1.0 scoped, but the
-module boundaries above were chosen so they can be added without a
-rewrite: limit switches, timeline motion / keyframes, camera trigger
-output, Bluetooth, OTA updates, ESP32-S3-specific features, display
-brightness control.
+---
 
-## Development phases
+## Future Roadmap
 
-Built and committed incrementally, each phase reviewed/tested before the
-next started:
+Intentionally **not** implemented in v1.0 (per spec), but the module
+boundaries were chosen so each can be added without a rewrite:
 
-1. Project structure & build skeleton
-2. Motor control & Axis motion system (accel-limited, no `delay()`)
-3. WiFi (AP first-boot / STA / automatic fallback)
-4. Web UI & WebSocket protocol (Dashboard, Settings, About)
-5. Manual Calibration workflow (+ Calibration page)
-6. Storage persistence (Settings/Calibration/Presets), Presets UI, Factory Reset
-7. Host-side test suite, documentation, CI build workflow
+| Feature | Enabled by / where it slots in |
+|---|---|
+| Limit switches / homing | New `Homing` module + `Axis` gains a hardware-endstop input; `Safety` consulted. |
+| Timeline motion / keyframes | New `Sequencer` module driving `AxisManager` targets over time. |
+| Camera trigger output | New `Trigger` module + GPIO; a `CommandRouter` command. |
+| Additional axes (e.g. Slider) | Reuse `Axis`/`StepperMotor` as-is; extend `AxisManager` aggregation + composition root (see handover §7). |
+| Bluetooth control | Alternative transport alongside `WebSocketManager`, feeding the same `CommandRouter`. |
+| OTA updates | New `OTA` module in `setup()`; no motion-path changes. |
+| ESP32-S3 support | Build env already reserved; add an S3 pin map in `Config/`. |
+| Display brightness | `settingsSet` field + a `Display` module. |
+
+---
+
+*Built incrementally in 7 reviewed phases: structure → motor/axis → WiFi →
+Web UI/WebSocket → calibration → storage/safety → tests/docs.*
