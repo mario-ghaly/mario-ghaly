@@ -1,6 +1,7 @@
 #include <Arduino.h>
 
 #include "Axis/AxisManager.h"
+#include "Calibration/CalibrationManager.h"
 #include "Config/Defaults.h"
 #include "Config/Pins.h"
 #include "Core/ArduinoClock.h"
@@ -12,11 +13,10 @@
 #include "WebServer/WebServerManager.h"
 #include "WebServer/WebSocketManager.h"
 
-// Phase 4 bring-up: adds the Web UI (LittleFS static files) and the
-// WebSocket realtime protocol on top of motor/axis control and WiFi.
-// Calibration (Phase 5) and Storage/Presets/Settings persistence and
-// Factory Reset (Phase 6) are added next; this will become
-// Core::Application once every subsystem exists.
+// Phase 5 bring-up: adds the manual Calibration workflow on top of the Web
+// UI/WebSocket protocol, motor/axis control and WiFi. Storage/Presets/
+// Settings persistence and Factory Reset (Phase 6) are added next; this
+// will become Core::Application once every subsystem exists.
 
 Core::ArduinoClock clock;
 Motor::StepperMotor panMotor(Config::kPanMotorPins, Config::kMicrostepPins);
@@ -27,10 +27,11 @@ Storage::WiFiCredentialsStore wifiCredentials;
 Network::NetworkManager networkManager(wifiCredentials);
 
 Safety::SafetyManager safetyManager(axisManager);
+Calibration::CalibrationManager calibrationManager(axisManager);
 
 WebUI::WebServerManager webServerManager;
 WebUI::WebSocketManager webSocketManager;
-Core::CommandRouter commandRouter(axisManager, networkManager, safetyManager);
+Core::CommandRouter commandRouter(axisManager, networkManager, safetyManager, calibrationManager);
 
 uint32_t lastBroadcastMs = 0;
 
@@ -44,7 +45,12 @@ void setup() {
     networkManager.begin(Config::kDefaultDeviceName);
 
     webSocketManager.begin(webServerManager.server());
-    webSocketManager.onMessage([](String message) { commandRouter.handleCommand(message); });
+    webSocketManager.onMessage([](String message) {
+        const String ack = commandRouter.handleCommand(message);
+        if (ack.length() > 0) {
+            webSocketManager.broadcast(ack);
+        }
+    });
     webServerManager.begin();
 }
 

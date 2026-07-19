@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Pan &amp; Tilt Head - Calibration</title>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<nav class="topnav">
+    <span class="brand">Pan &amp; Tilt Head</span>
+    <a href="/index.html">Dashboard</a>
+    <a href="/calibration.html" class="active">Calibration</a>
+    <a href="/settings.html">Settings</a>
+    <a href="/about.html">About</a>
+</nav>
+
+<main>
+    <h1>Calibration</h1>
+    <p class="muted">
+        Motors must be enabled first. Jog an axis with the joystick below to
+        one physical limit and press <strong>Set Minimum</strong>, then jog
+        to the other limit and press <strong>Set Maximum</strong>. Press
+        <strong>Save Calibration</strong> to make these the axis's soft
+        limits and home position.
+    </p>
+
+    <div class="card mt-16">
+        <h2>Jog</h2>
+        <div class="joystick-wrap">
+            <div class="joystick-base" id="joystickBase">
+                <div class="joystick-knob" id="joystickKnob"></div>
+            </div>
+            <span class="joystick-hint">Same joystick as the Dashboard - drag to move either axis</span>
+        </div>
+    </div>
+
+    <div class="grid mt-16">
+        <div class="card" data-axis="pan">
+            <h2>Pan Axis</h2>
+            <div class="status-row"><span class="status-label">Current Position</span><span class="curPos">-</span></div>
+            <div class="status-row"><span class="status-label">Status</span><span class="calBadge badge muted">Not calibrated</span></div>
+            <div class="status-row"><span class="status-label">Minimum</span><span class="minVal">-</span></div>
+            <div class="status-row"><span class="status-label">Maximum</span><span class="maxVal">-</span></div>
+            <div class="btn-row mt-16">
+                <button class="btnBegin">Start Calibration</button>
+                <button class="btnSetMin">Set Minimum</button>
+                <button class="btnSetMax">Set Maximum</button>
+            </div>
+            <div class="btn-row mt-16">
+                <button class="btnSave primary">Save Calibration</button>
+                <button class="btnCancel">Cancel</button>
+            </div>
+        </div>
+
+        <div class="card" data-axis="tilt">
+            <h2>Tilt Axis</h2>
+            <div class="status-row"><span class="status-label">Current Position</span><span class="curPos">-</span></div>
+            <div class="status-row"><span class="status-label">Status</span><span class="calBadge badge muted">Not calibrated</span></div>
+            <div class="status-row"><span class="status-label">Minimum</span><span class="minVal">-</span></div>
+            <div class="status-row"><span class="status-label">Maximum</span><span class="maxVal">-</span></div>
+            <div class="btn-row mt-16">
+                <button class="btnBegin">Start Calibration</button>
+                <button class="btnSetMin">Set Minimum</button>
+                <button class="btnSetMax">Set Maximum</button>
+            </div>
+            <div class="btn-row mt-16">
+                <button class="btnSave primary">Save Calibration</button>
+                <button class="btnCancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="/js/common.js"></script>
+<script src="/js/ws.js"></script>
+<script src="/js/joystick.js"></script>
+<script src="/js/calibration.js"></script>
+</body>
+</html>

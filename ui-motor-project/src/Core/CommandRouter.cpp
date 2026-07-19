@@ -2,13 +2,32 @@
 
 namespace Core {
 
-CommandRouter::CommandRouter(AxisControl::AxisManager &axisManager, Network::NetworkManager &networkManager,
-                              Safety::SafetyManager &safetyManager)
-    : axisManager_(axisManager), networkManager_(networkManager), safetyManager_(safetyManager) {}
+namespace {
 
-void CommandRouter::handleCommand(const String &json) {
+bool parseAxisId(const char *s, AxisControl::AxisId &out) {
+    if (strcmp(s, "pan") == 0) {
+        out = AxisControl::AxisId::Pan;
+        return true;
+    }
+    if (strcmp(s, "tilt") == 0) {
+        out = AxisControl::AxisId::Tilt;
+        return true;
+    }
+    return false;
+}
+
+} // namespace
+
+CommandRouter::CommandRouter(AxisControl::AxisManager &axisManager, Network::NetworkManager &networkManager,
+                              Safety::SafetyManager &safetyManager, Calibration::CalibrationManager &calibrationManager)
+    : axisManager_(axisManager),
+      networkManager_(networkManager),
+      safetyManager_(safetyManager),
+      calibrationManager_(calibrationManager) {}
+
+String CommandRouter::handleCommand(const String &json) {
     JsonDocument doc;
-    if (deserializeJson(doc, json) != DeserializationError::Ok) return;
+    if (deserializeJson(doc, json) != DeserializationError::Ok) return "";
 
     const char *cmd = doc["cmd"] | "";
 
@@ -29,7 +48,10 @@ void CommandRouter::handleCommand(const String &json) {
         handleWifiConnect(doc.as<JsonObjectConst>());
     } else if (strcmp(cmd, "settingsSet") == 0) {
         handleSettingsSet(doc.as<JsonObjectConst>());
+    } else if (strncmp(cmd, "cal", 3) == 0) {
+        return handleCalibration(cmd, doc.as<JsonObjectConst>());
     }
+    return "";
 }
 
 void CommandRouter::handleJog(JsonObjectConst cmd) {
@@ -67,6 +89,39 @@ void CommandRouter::handleSettingsSet(JsonObjectConst cmd) {
     if (!cmd["deviceName"].isNull()) {
         networkManager_.setDeviceName(cmd["deviceName"].as<String>());
     }
+}
+
+String CommandRouter::ackJson(bool ok, const std::string &message) {
+    JsonDocument doc;
+    doc["type"] = "ack";
+    doc["ok"] = ok;
+    doc["message"] = message.c_str();
+    String out;
+    serializeJson(doc, out);
+    return out;
+}
+
+String CommandRouter::handleCalibration(const char *cmd, JsonObjectConst cmdObj) {
+    AxisControl::AxisId axisId;
+    if (!parseAxisId(cmdObj["axis"] | "", axisId)) {
+        return ackJson(false, "Missing or invalid \"axis\" (expected \"pan\" or \"tilt\")");
+    }
+
+    Calibration::CalibrationResult result{};
+    if (strcmp(cmd, "calBegin") == 0) {
+        result = calibrationManager_.begin(axisId);
+    } else if (strcmp(cmd, "calSetMin") == 0) {
+        result = calibrationManager_.setMinimum(axisId);
+    } else if (strcmp(cmd, "calSetMax") == 0) {
+        result = calibrationManager_.setMaximum(axisId);
+    } else if (strcmp(cmd, "calSave") == 0) {
+        result = calibrationManager_.save(axisId);
+    } else if (strcmp(cmd, "calCancel") == 0) {
+        result = calibrationManager_.cancel(axisId);
+    } else {
+        return "";
+    }
+    return ackJson(result.success, result.message);
 }
 
 String CommandRouter::buildStateJson() const {

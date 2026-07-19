@@ -20,7 +20,7 @@ for test_src in test/host/test_*.cpp; do
             sources+=(src/Axis/Axis.cpp)
             ;;
         test_calibration)
-            sources+=(src/Axis/Axis.cpp src/Calibration/CalibrationManager.cpp)
+            sources+=(src/Axis/Axis.cpp src/Axis/AxisManager.cpp src/Calibration/CalibrationManager.cpp)
             ;;
         test_storage)
             sources+=(src/Storage/StorageManager.cpp)
