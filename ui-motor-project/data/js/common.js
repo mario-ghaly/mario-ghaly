@@ -13,6 +13,41 @@ function setBadge(el, text, kind) {
     el.className = `badge ${kind}`;
 }
 
+// Single source of truth for "what is the machine doing right now",
+// shared by the Dashboard (status bar + button states) and the
+// Calibration page (subtle rig-card feedback). One priority order means
+// every page that uses it can never disagree about the current state.
+function motionStatusFor(state) {
+    const { pan, tilt } = state.axes;
+    if (state.safety.emergency) return { cls: "estop", label: "Emergency Stop" };
+    if (pan.calibrating || tilt.calibrating) return { cls: "calibrating", label: "Calibration" };
+    if (pan.homing || tilt.homing) return { cls: "homing", label: "Homing" };
+    if (pan.jogging || tilt.jogging) return { cls: "busy", label: "Jogging" };
+    if (pan.moving || tilt.moving) return { cls: "busy", label: "Moving" };
+    if (pan.enabled || tilt.enabled) return { cls: "", label: "Idle" };
+    return { cls: "", label: "Disabled" };
+}
+
+// Applies the current motion status as a class on the rig-card wrapper
+// (id "rigCard" + suffix), for a subtle, non-distracting state cue behind
+// the illustration itself. Silently does nothing if this page doesn't
+// have that element.
+function applyRigCardState(suffix, state) {
+    const card = document.getElementById("rigCard" + suffix);
+    if (!card) return;
+    const status = motionStatusFor(state);
+    card.className = "card rig-card" + (status.cls ? " " + status.cls : "");
+}
+
+// Tiny "which way is it moving" arrow, driven by the sign of the axis's
+// current speed (already part of the existing state broadcast). Returns
+// "" when essentially stationary so the arrow only appears while moving.
+function directionArrow(speed) {
+    if (speed > 1) return "▲";
+    if (speed < -1) return "▼";
+    return "";
+}
+
 // Maps a raw step position to a visual rotation in degrees for the rig
 // illustration. Once an axis is calibrated, the full visual sweep
 // (-maxVisualDeg..+maxVisualDeg) always corresponds to its full calibrated

@@ -9,27 +9,14 @@
     const btnHome = document.getElementById("btnHome");
     const btnStop = document.getElementById("btnStop");
 
-    // Single source of truth for "what is the machine doing right now" -
-    // both the always-visible Motion Status bar and the button active
-    // states below are driven from this one priority order, so they can
-    // never disagree with each other.
-    function motionStatusFor(state) {
-        const { pan, tilt } = state.axes;
-        if (state.safety.emergency) return { cls: "estop", label: "Emergency Stop" };
-        if (pan.calibrating || tilt.calibrating) return { cls: "calibrating", label: "Calibration" };
-        if (pan.homing || tilt.homing) return { cls: "homing", label: "Homing" };
-        if (pan.jogging || tilt.jogging) return { cls: "busy", label: "Jogging" };
-        if (pan.moving || tilt.moving) return { cls: "busy", label: "Moving" };
-        if (pan.enabled || tilt.enabled) return { cls: "", label: "Idle" };
-        return { cls: "", label: "Disabled" };
-    }
-
     const panCurrent = document.getElementById("panCurrent");
     const panTarget = document.getElementById("panTarget");
     const panCalibrated = document.getElementById("panCalibrated");
+    const panDir = document.getElementById("panDir");
     const tiltCurrent = document.getElementById("tiltCurrent");
     const tiltTarget = document.getElementById("tiltTarget");
     const tiltCalibrated = document.getElementById("tiltCalibrated");
+    const tiltDir = document.getElementById("tiltDir");
 
     PanTiltSocket.onConnectionChange((connected) => {
         if (connected) {
@@ -120,12 +107,15 @@
 
         const { pan, tilt } = state.axes;
         renderRig("", pan, tilt);
+        applyRigCardState("", state);
         panCurrent.textContent = pan.position;
         panTarget.textContent = pan.target;
         panCalibrated.textContent = pan.calibrated ? "Yes" : "No";
+        panDir.textContent = directionArrow(pan.speed);
         tiltCurrent.textContent = tilt.position;
         tiltTarget.textContent = tilt.target;
         tiltCalibrated.textContent = tilt.calibrated ? "Yes" : "No";
+        tiltDir.textContent = directionArrow(tilt.speed);
 
         const anyEnabled = pan.enabled || tilt.enabled;
         if (anyEnabled) {

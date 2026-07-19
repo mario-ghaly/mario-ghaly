@@ -121,8 +121,110 @@ h2 {
     transition: all 0.12s linear;
 }
 
+/* Subtle, professional state cue behind the illustration - a soft border
+   tint only, no motion of its own (the illustration's own movement is
+   the feedback; this just tints the frame it sits in). */
+.rig-card { transition: border-color 0.25s, background 0.25s; }
+.rig-card.busy { border-color: rgba(79, 140, 255, 0.4); }
+.rig-card.homing,
+.rig-card.calibrating { border-color: rgba(224, 166, 52, 0.4); }
+.rig-card.estop { border-color: rgba(229, 72, 77, 0.5); background: rgba(229, 72, 77, 0.05); }
+
 @media (prefers-reduced-motion: reduce) {
     .rig-viz line, .rig-viz rect, .rig-viz circle { transition: none; }
+}
+
+/* --- Lightweight movement-direction cue next to a position readout ----- */
+.dir-arrow {
+    display: inline-block;
+    color: var(--accent);
+    font-size: 0.75rem;
+    width: 0.9em;
+}
+
+/* --- Calibration limit gauge: Min / Zero / Center / Max / Current ------ */
+.limit-gauge {
+    position: relative;
+    height: 28px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 10px 0 4px;
+}
+
+.limit-gauge-range {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    left: 0;
+    width: 0;
+    background: rgba(79, 140, 255, 0.16);
+    border-radius: 5px;
+    display: none;
+}
+
+.limit-gauge-marker {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    background: var(--text-muted);
+    display: none;
+}
+
+.limit-gauge-marker.zero { background: var(--warn); }
+.limit-gauge-marker.center { background: var(--text); }
+
+.limit-gauge-now {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg-elevated);
+    transform: translate(-50%, -50%);
+    transition: left 0.1s linear;
+    z-index: 2;
+}
+
+.limit-gauge-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+}
+
+.limit-gauge-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+}
+
+.limit-gauge-legend span::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+
+.limit-gauge-legend .lg-zero::before { background: var(--warn); }
+.limit-gauge-legend .lg-center::before { background: var(--text); }
+.limit-gauge-legend .lg-now::before { background: var(--accent); border-radius: 50%; }
+
+/* --- Quick navigation row ------------------------------------------------ */
+.quick-nav .btn-row button {
+    flex: 1;
+    min-width: 90px;
+    font-size: 0.85rem;
+    padding: 8px 10px;
 }
 
 /* --- Status --------------------------------------------------------- */

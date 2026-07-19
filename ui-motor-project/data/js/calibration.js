@@ -8,25 +8,80 @@
         const card = cards[axis];
         return {
             curPos: card.querySelector(".curPos"),
+            dirArrow: card.querySelector(".dirArrow"),
             calBadge: card.querySelector(".calBadge"),
             minVal: card.querySelector(".minVal"),
             maxVal: card.querySelector(".maxVal"),
+            atZeroBadge: card.querySelector(".atZeroBadge"),
+            gauge: card.querySelector(".limit-gauge"),
+            gaugeRange: card.querySelector(".limit-gauge-range"),
+            gaugeZero: card.querySelector(".limit-gauge-marker.zero"),
+            gaugeCenter: card.querySelector(".limit-gauge-marker.center"),
+            gaugeNow: card.querySelector(".limit-gauge-now"),
+            gaugeLegend: card.querySelector(".limit-gauge-legend"),
         };
     }
+
+    // Percent-of-range helper for placing a marker on the gauge bar; only
+    // meaningful once the axis is calibrated (min < max is guaranteed by
+    // Axis::saveCalibration()).
+    function pctInRange(value, min, max) {
+        return Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
+    }
+
+    function renderGauge(axis, a) {
+        const f = fieldsFor(axis);
+
+        if (!a.calibrated) {
+            f.gauge.style.display = "none";
+            f.gaugeLegend.style.display = "none";
+            return;
+        }
+        f.gauge.style.display = "block";
+        f.gaugeLegend.style.display = "flex";
+        f.gaugeRange.style.display = "block";
+        f.gaugeRange.style.width = "100%";
+
+        f.gaugeZero.style.display = "block";
+        f.gaugeZero.style.left = pctInRange(0, a.min, a.max) + "%";
+
+        f.gaugeCenter.style.display = "block";
+        f.gaugeCenter.style.left = pctInRange(a.home, a.min, a.max) + "%";
+
+        f.gaugeNow.style.left = pctInRange(a.position, a.min, a.max) + "%";
+    }
+
+    // The device most recently reported for each axis - Quick Navigation
+    // buttons read min/max/home from here at click time.
+    let latest = { pan: null, tilt: null };
+
+    // Tracks which axis's calSave we're waiting to hear back on, so a
+    // successful save can auto-return that axis to Zero. This needs no
+    // backend change: the ack for calSave is always the very next message
+    // after we send it (single WebSocket connection, in-order delivery).
+    let pendingZeroReturn = null;
 
     PanTiltSocket.onState((state) => {
         if (state.type === "ack") {
             showToast(state.message);
+            if (state.ok && pendingZeroReturn) {
+                PanTiltSocket.send({ cmd: "moveTo", [pendingZeroReturn]: 0 });
+                showToast("Calibration saved - returning to Zero");
+            }
+            pendingZeroReturn = null;
             return;
         }
         if (state.type !== "state") return;
 
         renderRig("Cal", state.axes.pan, state.axes.tilt);
+        applyRigCardState("Cal", state);
 
         for (const axis of ["pan", "tilt"]) {
             const a = state.axes[axis];
+            latest[axis] = a;
             const f = fieldsFor(axis);
             f.curPos.textContent = a.position;
+            f.dirArrow.textContent = directionArrow(a.speed);
             f.minVal.textContent = a.calMinSet ? a.min : "not set";
             f.maxVal.textContent = a.calMaxSet ? a.max : "not set";
 
@@ -37,6 +92,16 @@
             } else {
                 setBadge(f.calBadge, "Not calibrated", "muted");
             }
+
+            const atZero = a.position === 0;
+            setBadge(f.atZeroBadge, atZero ? "At Zero" : `Off by ${Math.abs(a.position)}`, atZero ? "ok" : "muted");
+
+            renderGauge(axis, a);
+
+            const card = cards[axis];
+            card.querySelector(".btnGoMin").disabled = !a.calibrated;
+            card.querySelector(".btnGoMax").disabled = !a.calibrated;
+            card.querySelector(".btnGoCenter").disabled = !a.calibrated;
         }
     });
 
@@ -52,10 +117,27 @@
             PanTiltSocket.send({ cmd: "calSetMax", axis });
         });
         card.querySelector(".btnSave").addEventListener("click", () => {
+            pendingZeroReturn = axis;
             PanTiltSocket.send({ cmd: "calSave", axis });
         });
         card.querySelector(".btnCancel").addEventListener("click", () => {
             PanTiltSocket.send({ cmd: "calCancel", axis });
+        });
+
+        // Quick Navigation: one-click moves that only touch this axis,
+        // built entirely from data already in the state broadcast - no
+        // new commands needed, just the existing "moveTo".
+        card.querySelector(".btnGoMin").addEventListener("click", () => {
+            if (latest[axis]) PanTiltSocket.send({ cmd: "moveTo", [axis]: latest[axis].min });
+        });
+        card.querySelector(".btnGoMax").addEventListener("click", () => {
+            if (latest[axis]) PanTiltSocket.send({ cmd: "moveTo", [axis]: latest[axis].max });
+        });
+        card.querySelector(".btnGoZero").addEventListener("click", () => {
+            PanTiltSocket.send({ cmd: "moveTo", [axis]: 0 });
+        });
+        card.querySelector(".btnGoCenter").addEventListener("click", () => {
+            if (latest[axis]) PanTiltSocket.send({ cmd: "moveTo", [axis]: latest[axis].home });
         });
     }
 

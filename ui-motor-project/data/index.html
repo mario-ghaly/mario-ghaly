@@ -25,7 +25,7 @@
     </div>
 
     <div class="grid">
-        <div class="card rig-card">
+        <div class="card rig-card" id="rigCard">
             <h2>Live Position</h2>
             <svg class="rig-viz" viewBox="0 0 220 170" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
                 <ellipse cx="110" cy="150" rx="40" ry="9" fill="var(--bg-elevated)" stroke="var(--border)" />
@@ -56,14 +56,14 @@
 
         <div class="card">
             <h2>Pan Axis</h2>
-            <div class="status-row"><span class="status-label">Current Position</span><span id="panCurrent">-</span></div>
+            <div class="status-row"><span class="status-label">Current Position</span><span><span id="panCurrent">-</span> <span id="panDir" class="dir-arrow"></span></span></div>
             <div class="status-row"><span class="status-label">Target Position</span><span id="panTarget">-</span></div>
             <div class="status-row"><span class="status-label">Calibrated</span><span id="panCalibrated">-</span></div>
         </div>
 
         <div class="card">
             <h2>Tilt Axis</h2>
-            <div class="status-row"><span class="status-label">Current Position</span><span id="tiltCurrent">-</span></div>
+            <div class="status-row"><span class="status-label">Current Position</span><span><span id="tiltCurrent">-</span> <span id="tiltDir" class="dir-arrow"></span></span></div>
             <div class="status-row"><span class="status-label">Target Position</span><span id="tiltTarget">-</span></div>
             <div class="status-row"><span class="status-label">Calibrated</span><span id="tiltCalibrated">-</span></div>
         </div>

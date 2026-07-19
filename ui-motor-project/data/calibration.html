@@ -25,7 +25,7 @@
         limits and home position.
     </p>
 
-    <div class="card mt-16 rig-card">
+    <div class="card mt-16 rig-card" id="rigCardCal">
         <h2>Live Position</h2>
         <svg class="rig-viz" viewBox="0 0 220 170" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
             <ellipse cx="110" cy="150" rx="40" ry="9" fill="var(--bg-elevated)" stroke="var(--border)" />
@@ -51,10 +51,24 @@
     <div class="grid mt-16">
         <div class="card" data-axis="pan">
             <h2>Pan Axis</h2>
-            <div class="status-row"><span class="status-label">Current Position</span><span class="curPos">-</span></div>
+            <div class="status-row"><span class="status-label">Current Position</span><span><span class="curPos">-</span> <span class="dirArrow dir-arrow"></span></span></div>
             <div class="status-row"><span class="status-label">Status</span><span class="calBadge badge muted">Not calibrated</span></div>
             <div class="status-row"><span class="status-label">Minimum</span><span class="minVal">-</span></div>
             <div class="status-row"><span class="status-label">Maximum</span><span class="maxVal">-</span></div>
+            <div class="status-row"><span class="status-label">At Zero</span><span class="atZeroBadge badge muted">-</span></div>
+
+            <div class="limit-gauge">
+                <div class="limit-gauge-range"></div>
+                <div class="limit-gauge-marker zero"></div>
+                <div class="limit-gauge-marker center"></div>
+                <div class="limit-gauge-now"></div>
+            </div>
+            <div class="limit-gauge-legend">
+                <span class="lg-now">Current</span>
+                <span class="lg-zero">Zero</span>
+                <span class="lg-center">Center</span>
+            </div>
+
             <div class="btn-row mt-16">
                 <button class="btnBegin">Start Calibration</button>
                 <button class="btnSetMin">Set Minimum</button>
@@ -63,15 +77,39 @@
             <div class="btn-row mt-16">
                 <button class="btnSave primary">Save Calibration</button>
                 <button class="btnCancel">Cancel</button>
+            </div>
+
+            <div class="quick-nav mt-16">
+                <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); margin-bottom:8px">Quick Navigation</div>
+                <div class="btn-row">
+                    <button class="btnGoMin">Go to Min</button>
+                    <button class="btnGoMax">Go to Max</button>
+                    <button class="btnGoZero">Go to Zero</button>
+                    <button class="btnGoCenter">Center</button>
+                </div>
             </div>
         </div>
 
         <div class="card" data-axis="tilt">
             <h2>Tilt Axis</h2>
-            <div class="status-row"><span class="status-label">Current Position</span><span class="curPos">-</span></div>
+            <div class="status-row"><span class="status-label">Current Position</span><span><span class="curPos">-</span> <span class="dirArrow dir-arrow"></span></span></div>
             <div class="status-row"><span class="status-label">Status</span><span class="calBadge badge muted">Not calibrated</span></div>
             <div class="status-row"><span class="status-label">Minimum</span><span class="minVal">-</span></div>
             <div class="status-row"><span class="status-label">Maximum</span><span class="maxVal">-</span></div>
+            <div class="status-row"><span class="status-label">At Zero</span><span class="atZeroBadge badge muted">-</span></div>
+
+            <div class="limit-gauge">
+                <div class="limit-gauge-range"></div>
+                <div class="limit-gauge-marker zero"></div>
+                <div class="limit-gauge-marker center"></div>
+                <div class="limit-gauge-now"></div>
+            </div>
+            <div class="limit-gauge-legend">
+                <span class="lg-now">Current</span>
+                <span class="lg-zero">Zero</span>
+                <span class="lg-center">Center</span>
+            </div>
+
             <div class="btn-row mt-16">
                 <button class="btnBegin">Start Calibration</button>
                 <button class="btnSetMin">Set Minimum</button>
@@ -80,6 +118,16 @@
             <div class="btn-row mt-16">
                 <button class="btnSave primary">Save Calibration</button>
                 <button class="btnCancel">Cancel</button>
+            </div>
+
+            <div class="quick-nav mt-16">
+                <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); margin-bottom:8px">Quick Navigation</div>
+                <div class="btn-row">
+                    <button class="btnGoMin">Go to Min</button>
+                    <button class="btnGoMax">Go to Max</button>
+                    <button class="btnGoZero">Go to Zero</button>
+                    <button class="btnGoCenter">Center</button>
+                </div>
             </div>
         </div>
     </div>
