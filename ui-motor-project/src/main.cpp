@@ -1,14 +1,27 @@
 #include <Arduino.h>
 
-// Phase 1: project skeleton bring-up.
-// This is replaced by Core::Application in later phases; kept minimal here
-// only to prove the toolchain, board target and build flags are correct.
+#include "Axis/AxisManager.h"
+#include "Config/Pins.h"
+#include "Core/ArduinoClock.h"
+#include "Motor/StepperMotor.h"
+
+// Phase 2 bring-up: motor + axis motion control wired to real hardware.
+// Networking, the web UI and storage are added in later phases and will
+// replace this with Core::Application owning the whole system.
+
+Core::ArduinoClock clock;
+Motor::StepperMotor panMotor(Config::kPanMotorPins, Config::kMicrostepPins);
+Motor::StepperMotor tiltMotor(Config::kTiltMotorPins, Config::kMicrostepPins);
+AxisControl::AxisManager axisManager(panMotor, tiltMotor, clock);
 
 void setup() {
     Serial.begin(115200);
+
+    panMotor.begin();
+    tiltMotor.begin();
+    axisManager.begin();
 }
 
 void loop() {
-    Serial.println("UI Motor Project - Phase 1 skeleton alive");
-    delay(1000); // temporary only: removed once Core::Application owns the loop
+    axisManager.update();
 }

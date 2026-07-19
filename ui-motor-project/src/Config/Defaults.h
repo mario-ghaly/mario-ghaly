@@ -12,6 +12,9 @@ inline constexpr float kDefaultMaxSpeedStepsPerSec = 800.0f;
 inline constexpr float kDefaultAccelerationStepsPerSec2 = 1500.0f;
 inline constexpr long kDefaultSoftLimitRangeSteps = 100000; // generous, pre-calibration range
 inline constexpr uint8_t kDefaultMicrostepMode = 4; // 1/16 microstepping, see Motor::MicrostepMode
+inline constexpr float kMinSpeedStepsPerSec = 2.0f; // below this, treat the axis as stopped
+inline constexpr long kJogLookaheadSteps = 100000; // "infinite" target used while jogging
+inline constexpr float kJogDeadZone = 0.03f; // normalized joystick magnitude below which jog is a release
 
 // --- Networking ---------------------------------------------------------
 inline constexpr const char *kDefaultDeviceName = "PanTilt-Head";
