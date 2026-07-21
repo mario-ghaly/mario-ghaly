@@ -20,6 +20,8 @@
 // behaviour), home, stop, jog, moveTo, wifiConnect,
 // settingsSet (persisted immediately via StorageManager), calBegin/
 // calSetMin/calSetMax/calSave/calCancel (a successful calSave persists),
+// calImport (applies and persists a min/max pair restored from an exported
+// calibration file, without the physical jog-to-limit workflow),
 // presetSave/presetRename/presetDelete/presetMoveTo, factoryReset.
 //
 // Most commands only need the next periodic state broadcast to reflect

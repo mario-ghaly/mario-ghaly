@@ -152,6 +152,15 @@ String CommandRouter::handleCalibration(const char *cmd, JsonObjectConst cmdObj)
         }
     } else if (strcmp(cmd, "calCancel") == 0) {
         result = calibrationManager_.cancel(axisId);
+    } else if (strcmp(cmd, "calImport") == 0) {
+        const long lo = cmdObj["min"] | 0L;
+        const long hi = cmdObj["max"] | 0L;
+        if (lo >= hi) {
+            return ackJson(false, "Invalid calibration file: min must be less than max");
+        }
+        axisManager_.axis(axisId).applyStoredCalibration(lo, hi, true);
+        storageManager_.saveCalibration(axisId, {lo, hi, true});
+        result = {true, "Calibration imported"};
     } else {
         return "";
     }
