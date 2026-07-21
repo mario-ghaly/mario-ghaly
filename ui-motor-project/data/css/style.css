@@ -7,6 +7,7 @@
     --text-muted: #9aa0ac;
     --accent: #4f8cff;
     --accent-hover: #6c9fff;
+    --tilt-accent: #b06fe0;
     --ok: #35c46f;
     --warn: #e0a634;
     --danger: #e5484d;
@@ -559,6 +560,57 @@ input:focus, select:focus {
 .preset-row .preset-name { flex: 1; font-size: 0.92rem; }
 .preset-row .btn-row { gap: 6px; }
 .preset-row button { padding: 6px 10px; font-size: 0.8rem; }
+
+/* --- Timeline --------------------------------------------------------- */
+.tl-preview { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.tl-toolbar { display: flex; align-items: center; gap: 12px; margin: 16px 0 14px; flex-wrap: wrap; }
+.tl-transport { display: flex; gap: 6px; }
+.tl-transport button { width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.tl-time { font-size: 20px; font-weight: 700; color: var(--accent); }
+.tl-time .total { color: var(--text-muted); font-weight: 500; font-size: 13px; }
+.tl-file-actions { display: flex; gap: 8px; }
+.tl-zoom { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.tl-zoom button { width: 26px; height: 26px; padding: 0; font-size: 13px; }
+.loop-toggle { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-muted); }
+.loop-toggle input { accent-color: var(--accent); }
+
+.tl-wrap { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 14px 16px; overflow-x: auto; }
+.tl-inner { position: relative; min-width: 100%; }
+.ruler { position: relative; height: 26px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border); }
+.tick span { position: absolute; top: 2px; left: 4px; font-size: 9.5px; color: var(--text-muted); opacity: 0.7; }
+.speed-lane { position: relative; height: 20px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+.speed-chip {
+    position: absolute; top: 1px; transform: translateX(-50%); font-size: 9.5px; font-weight: 700; padding: 1px 6px;
+    border-radius: 5px; background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-muted);
+    cursor: pointer; white-space: nowrap;
+}
+.speed-chip.sel { border-color: var(--text); color: var(--text); }
+.track { position: relative; height: 74px; border-bottom: 1px solid var(--border); }
+.track:last-child { border-bottom: none; }
+.track-label { position: absolute; left: 6px; top: 6px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; z-index: 3; pointer-events: none; }
+.track.pan .track-label { color: var(--accent); }
+.track.tilt .track-label { color: var(--tilt-accent); }
+.track-mid { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--border); }
+.track-path { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.kf {
+    position: absolute; width: 13px; height: 13px; border-radius: 3px; transform: translate(-50%, -50%) rotate(45deg);
+    cursor: grab; border: 2px solid var(--bg-card); z-index: 4;
+}
+.track.pan .kf { background: var(--accent); }
+.track.tilt .kf { background: var(--tilt-accent); }
+.kf.sel { outline: 2px solid var(--text); outline-offset: 2px; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); z-index: 6; pointer-events: none; }
+.playhead::before {
+    content: ""; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 0; height: 0;
+    border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid var(--text);
+}
+.scrub-hit { position: absolute; top: -26px; height: 26px; width: 2px; cursor: col-resize; z-index: 7; }
+.kf-panel { display: flex; gap: 10px; align-items: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.kf-field { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; }
+.kf-field label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 4px; }
+.kf-field input { width: 84px; background: transparent; border: none; color: var(--text); font-size: 14px; outline: none; margin: 0; }
+.tl-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 10px; }
 
 /* --- Utility ------------------------------------------------------ */
 .muted { color: var(--text-muted); }

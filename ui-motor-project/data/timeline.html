@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Pan &amp; Tilt Head - Timeline</title>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<nav class="topnav">
+    <span class="brand">Pan &amp; Tilt Head</span>
+    <a href="/index.html">Dashboard</a>
+    <a href="/calibration.html">Calibration</a>
+    <a href="/timeline.html" class="active">Timeline</a>
+    <a href="/settings.html">Settings</a>
+    <a href="/about.html">About</a>
+</nav>
+
+<main>
+    <h1>Timeline</h1>
+    <p class="muted">
+        Place Pan/Tilt keyframes on the track below and press Play. This
+        streams the same <strong>Move To Position</strong> command used on
+        the Dashboard as it interpolates between keyframes, so both axes
+        must be enabled and calibrated, and this browser tab must stay open
+        and connected for playback to run.
+    </p>
+
+    <div class="card mt-16 tl-preview">
+        <svg class="rig-viz" style="max-width:130px" viewBox="0 0 220 170" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <ellipse cx="110" cy="150" rx="40" ry="9" fill="var(--bg-elevated)" stroke="var(--border)" />
+            <ellipse cx="110" cy="145" rx="26" ry="6" fill="var(--bg-card)" stroke="var(--border)" />
+            <line id="rigPoleTl" x1="110" y1="145" x2="110" y2="92" stroke="var(--border)" stroke-width="5" stroke-linecap="round" />
+            <circle id="rigHubTl" cx="110" cy="92" r="7" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="2" />
+            <line id="rigArmTl" x1="110" y1="92" x2="152" y2="70" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" />
+            <rect id="rigHeadTl" x="144" y="61" width="22" height="18" rx="5" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+            <circle id="rigLensTl" cx="166" cy="70" r="5.5" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5" />
+        </svg>
+        <div class="status-row" style="width:auto; min-width:170px; border:none">
+            <span class="status-label">Pan Now</span><span id="panValTl">-</span>
+        </div>
+        <div class="status-row" style="width:auto; min-width:170px; border:none">
+            <span class="status-label">Tilt Now</span><span id="tiltValTl">-</span>
+        </div>
+        <div style="flex:1; min-width:220px">
+            <div class="status-label" style="margin-bottom:4px">Current Segment</div>
+            <div id="segRange" style="font-size:13px">-</div>
+        </div>
+    </div>
+
+    <div class="tl-toolbar">
+        <div class="tl-transport">
+            <button id="btnPlay" title="Play">&#9658;</button>
+            <button id="btnPause" title="Pause">&#10074;&#10074;</button>
+            <button id="btnRewind" title="Stop / Rewind">&#9632;</button>
+        </div>
+        <div class="tl-time"><span id="tcNow">00:00.0</span><span class="total"> / <span id="tcTotal">00:08.0</span></span></div>
+        <label class="loop-toggle"><input type="checkbox" id="loopChk" /> Loop</label>
+        <div class="tl-file-actions">
+            <button id="btnSaveTimeline" class="small" title="Save this timeline to a file">&#128190; Save Timeline</button>
+            <button id="btnLoadTimeline" class="small" title="Load a timeline from a file">&#128193; Load Timeline</button>
+            <input type="file" id="fileLoadTimeline" accept="application/json" style="display:none" />
+        </div>
+        <div class="tl-zoom"><span class="muted" style="font-size:.78rem">Zoom</span><button id="zoomOut">&minus;</button><button id="zoomIn">+</button></div>
+    </div>
+
+    <div class="tl-wrap">
+        <div class="tl-inner" id="tlInner">
+            <div class="ruler" id="ruler"></div>
+            <div class="speed-lane" id="speedLane"></div>
+            <div class="track pan" id="trackPan">
+                <span class="track-label">Pan</span>
+                <div class="track-mid"></div>
+                <svg class="track-path"><polyline id="panPath" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.55" /></svg>
+            </div>
+            <div class="track tilt" id="trackTilt">
+                <span class="track-label">Tilt</span>
+                <div class="track-mid"></div>
+                <svg class="track-path"><polyline id="tiltPath" fill="none" stroke="var(--tilt-accent, #b06fe0)" stroke-width="1.5" opacity="0.55" /></svg>
+            </div>
+            <div class="playhead" id="playhead"></div>
+            <div class="scrub-hit" id="scrubHit"></div>
+        </div>
+    </div>
+
+    <div class="kf-panel" id="kfPanel" style="display:none">
+        <div class="kf-field"><label>Time (s)</label><input type="number" id="kfTime" step="0.1" min="0" /></div>
+        <div class="kf-field"><label>Pan (steps)</label><input type="number" id="kfPan" step="1" /></div>
+        <div class="kf-field"><label>Tilt (steps)</label><input type="number" id="kfTilt" step="1" /></div>
+        <div class="kf-field"><label>Speed (sps)</label><input type="number" id="kfSpeed" step="50" min="50" /></div>
+        <button class="danger" id="btnDeleteKf">Delete</button>
+    </div>
+    <p class="tl-hint">
+        Click an empty spot on a track to add a keyframe there. Drag a
+        keyframe up/down to change its position, left/right to change its
+        time. Drag the marker above the ruler to scrub. Pan/Tilt ranges are
+        scaled to each axis's calibrated Min/Max once calibrated.
+    </p>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="/js/common.js"></script>
+<script src="/js/ws.js"></script>
+<script src="/js/timeline.js"></script>
+</body>
+</html>

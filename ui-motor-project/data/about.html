@@ -11,6 +11,7 @@
     <span class="brand">Pan &amp; Tilt Head</span>
     <a href="/index.html">Dashboard</a>
     <a href="/calibration.html">Calibration</a>
+    <a href="/timeline.html">Timeline</a>
     <a href="/settings.html">Settings</a>
     <a href="/about.html" class="active">About</a>
 </nav>
@@ -56,14 +57,28 @@
     </div>
 
     <div class="card mt-16">
+        <h2>Timeline / Keyframe Sequences</h2>
+        <p>
+            The Timeline page lets you place Pan/Tilt keyframes on a
+            scrubbable track and play them back. Sequences are edited and
+            played entirely from the browser - it streams the same
+            <code>moveTo</code> command used elsewhere over the existing
+            WebSocket connection as it interpolates between keyframes, so
+            playback requires the browser tab to stay open and connected.
+            Use Save/Load Timeline to keep a sequence as a file on your
+            computer.
+        </p>
+    </div>
+
+    <div class="card mt-16">
         <h2>Planned for Future Versions</h2>
         <p class="muted">
-            Limit switches, timeline motion / keyframes, camera trigger
-            output, Bluetooth, OTA updates, and ESP32-S3-specific features
-            are intentionally not implemented in Version 1.0, but the
-            module architecture (Core / Motor / Axis / Storage / Network /
-            WebServer / Calibration / Safety / Config) was designed to add
-            them without a rewrite.
+            Limit switches, standalone (device-side) sequence playback,
+            camera trigger output, Bluetooth, OTA updates, and
+            ESP32-S3-specific features are intentionally not implemented in
+            Version 1.0, but the module architecture (Core / Motor / Axis /
+            Storage / Network / WebServer / Calibration / Safety / Config)
+            was designed to add them without a rewrite.
         </p>
     </div>
 </main>
