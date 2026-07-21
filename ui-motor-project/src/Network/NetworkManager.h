@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <cstdint>
+#include <vector>
 
 #include "Network/NetworkStatus.h"
 #include "Storage/WiFiCredentialsStore.h"
@@ -17,6 +18,14 @@
 // including after a factory reset.
 namespace Network {
 
+// One access point found by a scan - the minimum a user needs to recognize
+// their network and gauge signal quality.
+struct ScanResult {
+    String ssid;
+    int32_t rssi = 0;
+    bool open = false;
+};
+
 class NetworkManager {
 public:
     explicit NetworkManager(Storage::WiFiCredentialsStore &credentials);
@@ -29,8 +38,10 @@ public:
     void update();
 
     // Persists new credentials and attempts to connect to them. Used by the
-    // Settings page and the first-boot AP setup flow.
-    void connect(const String &ssid, const String &password);
+    // Settings page and the first-boot AP setup flow. When useStaticIp is
+    // false (the default), the device requests DHCP as before.
+    void connect(const String &ssid, const String &password, bool useStaticIp = false, const String &staticIp = "",
+                 const String &gateway = "", const String &subnet = "");
 
     // Erases saved credentials and switches to AP mode. Used by
     // Safety::SafetyManager::factoryReset().
@@ -40,6 +51,13 @@ public:
 
     NetworkStatus status() const;
 
+    // Starts an asynchronous network scan (non-blocking - WiFi.scanNetworks
+    // runs in the background, results are picked up from update()). A scan
+    // already in progress is left alone.
+    void startScan();
+    bool isScanning() const { return scanning_; }
+    const std::vector<ScanResult> &scanResults() const { return scanResults_; }
+
 private:
     Storage::WiFiCredentialsStore &credentials_;
     Mode mode_ = Mode::ApMode;
@@ -47,10 +65,18 @@ private:
     String apSsid_;
     String pendingSsid_;
     String pendingPassword_;
+    bool pendingUseStaticIp_ = false;
+    String pendingStaticIp_;
+    String pendingGateway_;
+    String pendingSubnet_;
     uint32_t staAttemptStartMs_ = 0;
 
+    bool scanning_ = false;
+    std::vector<ScanResult> scanResults_;
+
     void startApMode();
-    void startStaAttempt(const String &ssid, const String &password);
+    void startStaAttempt(const String &ssid, const String &password, bool useStaticIp, const String &staticIp,
+                          const String &gateway, const String &subnet);
     static String uniqueApSsid();
 };
 

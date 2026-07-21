@@ -13,12 +13,19 @@ struct WiFiCredentials {
     String ssid;
     String password;
     bool valid = false;
+    // Static IP configuration, optional - when useStaticIp is false the
+    // device requests DHCP as before (the pre-existing, default behaviour).
+    bool useStaticIp = false;
+    String staticIp;
+    String gateway;
+    String subnet;
 };
 
 class WiFiCredentialsStore {
 public:
     WiFiCredentials load() const;
-    void save(const String &ssid, const String &password);
+    void save(const String &ssid, const String &password, bool useStaticIp = false, const String &staticIp = "",
+              const String &gateway = "", const String &subnet = "");
     void clear();
 };
 

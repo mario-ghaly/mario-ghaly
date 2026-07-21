@@ -79,10 +79,28 @@
             <span id="wifiIp">-</span>
         </div>
 
+        <button id="btnWifiScan" class="mt-16">🔍 Scan for Networks</button>
+        <div id="wifiScanList" class="wifi-scan-list" style="display:none"></div>
+
         <label for="wifiSsid" class="mt-16">Network Name (SSID)</label>
         <input type="text" id="wifiSsid" autocomplete="off" />
         <label for="wifiPassword">Password</label>
         <input type="password" id="wifiPassword" autocomplete="off" />
+
+        <label for="ipMode">IP Address Mode</label>
+        <select id="ipMode">
+            <option value="dhcp">Automatic (DHCP)</option>
+            <option value="static">Static IP</option>
+        </select>
+        <div id="staticIpFields" style="display:none">
+            <label for="staticIp">Static IP</label>
+            <input type="text" id="staticIp" placeholder="192.168.1.50" autocomplete="off" />
+            <label for="staticGateway">Gateway</label>
+            <input type="text" id="staticGateway" placeholder="192.168.1.1" autocomplete="off" />
+            <label for="staticSubnet">Subnet Mask</label>
+            <input type="text" id="staticSubnet" placeholder="255.255.255.0" autocomplete="off" />
+        </div>
+
         <button id="btnWifiConnect" class="primary">Connect</button>
     </div>
 

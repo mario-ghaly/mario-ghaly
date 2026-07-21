@@ -17,7 +17,10 @@
 //
 // Full command set: enable, disable (each takes an optional "axis": "pan"/
 // "tilt" to target a single axis; omitted means all axes, preserving prior
-// behaviour), home, stop, jog, moveTo, wifiConnect,
+// behaviour), home, stop, jog, moveTo,
+// wifiConnect (ssid/password, plus optional useStaticIp/staticIp/gateway/
+// subnet - omitted means DHCP as before), wifiScan (starts an async scan;
+// results ride the next few state broadcasts in "wifiScan"/"network.scanning"),
 // settingsSet (persisted immediately via StorageManager), calBegin/
 // calSetMin/calSetMax/calSave/calCancel (a successful calSave persists),
 // calImport (applies and persists a min/max pair restored from an exported

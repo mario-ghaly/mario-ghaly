@@ -58,6 +58,8 @@ String CommandRouter::handleCommand(const String &json) {
         handleMoveTo(doc.as<JsonObjectConst>());
     } else if (strcmp(cmd, "wifiConnect") == 0) {
         handleWifiConnect(doc.as<JsonObjectConst>());
+    } else if (strcmp(cmd, "wifiScan") == 0) {
+        networkManager_.startScan();
     } else if (strcmp(cmd, "settingsSet") == 0) {
         handleSettingsSet(doc.as<JsonObjectConst>());
     } else if (strncmp(cmd, "cal", 3) == 0) {
@@ -86,7 +88,11 @@ void CommandRouter::handleWifiConnect(JsonObjectConst cmd) {
     const char *ssid = cmd["ssid"] | "";
     const char *password = cmd["password"] | "";
     if (strlen(ssid) > 0) {
-        networkManager_.connect(ssid, password);
+        const bool useStaticIp = cmd["useStaticIp"] | false;
+        const char *staticIp = cmd["staticIp"] | "";
+        const char *gateway = cmd["gateway"] | "";
+        const char *subnet = cmd["subnet"] | "";
+        networkManager_.connect(ssid, password, useStaticIp, staticIp, gateway, subnet);
     }
 }
 
@@ -229,6 +235,15 @@ String CommandRouter::buildStateJson() const {
     net["ip"] = netStatus.ipAddress;
     net["apClients"] = netStatus.apClientCount;
     net["deviceName"] = netStatus.deviceName;
+    net["scanning"] = networkManager_.isScanning();
+
+    JsonArray wifiScan = doc["wifiScan"].to<JsonArray>();
+    for (const Network::ScanResult &r : networkManager_.scanResults()) {
+        JsonObject item = wifiScan.add<JsonObject>();
+        item["ssid"] = r.ssid;
+        item["rssi"] = r.rssi;
+        item["open"] = r.open;
+    }
 
     JsonObject safety = doc["safety"].to<JsonObject>();
     safety["emergency"] = safetyManager_.isEmergencyActive();

@@ -473,6 +473,38 @@ input:focus, select:focus {
 .checkbox-row input { width: auto; margin: 0; }
 .checkbox-row label { margin: 0; color: var(--text); }
 
+/* --- WiFi network scan results ---------------------------------------- */
+.wifi-scan-list {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    margin: 10px 0 14px;
+    overflow: hidden;
+}
+.wifi-scan-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+}
+.wifi-scan-item:last-child { border-bottom: none; }
+.wifi-scan-item:hover { background: var(--bg-elevated); }
+.wifi-scan-item .ssid { flex: 1; }
+.wifi-scan-item .lock { color: var(--text-muted); font-size: 0.85rem; }
+.wifi-scan-empty { padding: 14px; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
+.signal-bars { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 12px; }
+.signal-bars i { display: block; width: 3px; background: var(--border); border-radius: 1px; }
+.signal-bars i:nth-child(1) { height: 4px; }
+.signal-bars i:nth-child(2) { height: 6.5px; }
+.signal-bars i:nth-child(3) { height: 9px; }
+.signal-bars i:nth-child(4) { height: 12px; }
+.signal-bars.s1 i:nth-child(1) { background: var(--ok); }
+.signal-bars.s2 i:nth-child(1), .signal-bars.s2 i:nth-child(2) { background: var(--ok); }
+.signal-bars.s3 i:nth-child(1), .signal-bars.s3 i:nth-child(2), .signal-bars.s3 i:nth-child(3) { background: var(--ok); }
+.signal-bars.s4 i { background: var(--ok); }
+
 /* --- Joystick ------------------------------------------------------- */
 .joystick-wrap {
     display: flex;
