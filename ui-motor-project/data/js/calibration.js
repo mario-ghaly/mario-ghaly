@@ -19,6 +19,9 @@
             gaugeCenter: card.querySelector(".limit-gauge-marker.center"),
             gaugeNow: card.querySelector(".limit-gauge-now"),
             gaugeLegend: card.querySelector(".limit-gauge-legend"),
+            gaugeEndLabels: card.querySelector(".limit-gauge-endlabels"),
+            gaugeMinLbl: card.querySelector(".gaugeMinLbl"),
+            gaugeMaxLbl: card.querySelector(".gaugeMaxLbl"),
         };
     }
 
@@ -35,12 +38,17 @@
         if (!a.calibrated) {
             f.gauge.style.display = "none";
             f.gaugeLegend.style.display = "none";
+            f.gaugeEndLabels.style.display = "none";
             return;
         }
         f.gauge.style.display = "block";
         f.gaugeLegend.style.display = "flex";
+        f.gaugeEndLabels.style.display = "flex";
         f.gaugeRange.style.display = "block";
         f.gaugeRange.style.width = "100%";
+
+        f.gaugeMinLbl.textContent = "Min: " + a.min;
+        f.gaugeMaxLbl.textContent = "Max: " + a.max;
 
         f.gaugeZero.style.display = "block";
         f.gaugeZero.style.left = pctInRange(0, a.min, a.max) + "%";

@@ -142,50 +142,72 @@ h2 {
     width: 0.9em;
 }
 
-/* --- Calibration limit gauge: Min / Zero / Center / Max / Current ------ */
+/* --- Calibration limit gauge: Min / Zero / Center / Max / Current -------
+   Deliberately large and prominent - this bar is the centerpiece of the
+   calibration workflow, not a small inline readout. -------------------- */
 .limit-gauge {
     position: relative;
-    height: 28px;
+    height: 52px;
     background: var(--bg-elevated);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    margin: 10px 0 4px;
+    border-radius: 10px;
+    margin: 24px 0 6px;
 }
 
 .limit-gauge-range {
     position: absolute;
-    top: 1px;
-    bottom: 1px;
+    top: 2px;
+    bottom: 2px;
     left: 0;
     width: 0;
     background: rgba(79, 140, 255, 0.16);
-    border-radius: 5px;
+    border-radius: 8px;
     display: none;
 }
 
 .limit-gauge-marker {
     position: absolute;
-    top: -3px;
-    bottom: -3px;
-    width: 2px;
+    top: -6px;
+    bottom: -6px;
+    width: 3px;
     background: var(--text-muted);
     display: none;
+    z-index: 2;
 }
 
 .limit-gauge-marker.zero { background: var(--warn); }
 .limit-gauge-marker.center { background: var(--text); }
 
+.limit-gauge-marker .lbl {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9.5px;
+    color: inherit;
+    white-space: nowrap;
+}
+
 .limit-gauge-now {
     position: absolute;
     top: 50%;
-    width: 12px;
-    height: 12px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
     background: var(--accent);
-    border: 2px solid var(--bg-elevated);
+    border: 3px solid var(--bg-elevated);
     transform: translate(-50%, -50%);
     transition: left 0.1s linear;
-    z-index: 2;
+    z-index: 3;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.limit-gauge-endlabels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 8px;
 }
 
 .limit-gauge-labels {
@@ -202,7 +224,7 @@ h2 {
     flex-wrap: wrap;
     font-size: 0.76rem;
     color: var(--text-muted);
-    margin-bottom: 12px;
+    margin: 6px 0 12px;
 }
 
 .limit-gauge-legend span::before {
@@ -327,6 +349,23 @@ button.danger.state-active {
 @media (prefers-reduced-motion: reduce) {
     button.state-active, button.danger.state-active { animation: none; }
 }
+
+/* --- Per-axis enable/disable rows: Pan and Tilt controlled independently,
+   in addition to the combined Enable/Disable Both buttons. ---------------- */
+.axis-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+}
+.axis-toggle-row:last-child { border-bottom: none; }
+.axis-toggle-row .name { font-weight: 600; font-size: 0.92rem; }
+.axis-toggle-row.pan .name { color: var(--accent); }
+.axis-toggle-row.tilt .name { color: var(--tilt-accent, #b06fe0); }
+.axis-toggle-row .btn-row { gap: 8px; }
+.axis-toggle-row button { padding: 7px 12px; font-size: 0.82rem; }
 
 /* --- Motion Status: always-visible, single source of truth for what the
    machine is doing right now. ------------------------------------------- */
