@@ -32,6 +32,10 @@
     }
 
     PanTiltSocket.onState((state) => {
+        if (state.type === "trigger") {
+            showToast("External trigger fired");
+            return;
+        }
         if (state.type !== "state") return;
 
         // WiFi status readouts always stay live.
@@ -63,6 +67,7 @@
             el("invertPan").checked = !!state.settings.invertPan;
             el("invertTilt").checked = !!state.settings.invertTilt;
             el("deviceName").value = state.settings.deviceName || "";
+            el("externalTriggerEnabled").checked = !!state.settings.externalTriggerEnabled;
             formInitialized = true;
         }
     });
@@ -80,6 +85,18 @@
             deviceName: el("deviceName").value,
         });
         showToast("Settings applied");
+    });
+
+    // Arm/disarm applies immediately - it's a safety toggle, not something
+    // that should wait for "Apply Settings".
+    el("externalTriggerEnabled").addEventListener("change", () => {
+        const enabled = el("externalTriggerEnabled").checked;
+        PanTiltSocket.send({ cmd: "settingsSet", externalTriggerEnabled: enabled });
+        showToast(enabled ? "External trigger armed" : "External trigger disarmed");
+    });
+
+    el("btnTestTrigger").addEventListener("click", () => {
+        PanTiltSocket.send({ cmd: "triggerTest" });
     });
 
     el("btnWifiScan").addEventListener("click", () => {

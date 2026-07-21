@@ -27,6 +27,7 @@ MotionSettings StorageManager::loadSettings() const {
     s.invertPan = prefs.getBool("invertPan", s.invertPan);
     s.invertTilt = prefs.getBool("invertTilt", s.invertTilt);
     s.deviceName = prefs.getString("deviceName", s.deviceName);
+    s.externalTriggerEnabled = prefs.getBool("extTrigEn", s.externalTriggerEnabled);
     prefs.end();
     return s;
 }
@@ -42,6 +43,7 @@ void StorageManager::saveSettings(const MotionSettings &settings) {
     prefs.putBool("invertPan", settings.invertPan);
     prefs.putBool("invertTilt", settings.invertTilt);
     prefs.putString("deviceName", settings.deviceName);
+    prefs.putBool("extTrigEn", settings.externalTriggerEnabled);
     prefs.end();
 }
 

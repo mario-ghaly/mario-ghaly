@@ -18,6 +18,10 @@ struct MotionSettings {
     bool invertPan = false;
     bool invertTilt = false;
     String deviceName = Config::kDefaultDeviceName;
+    // Arms/disarms the external hardware trigger input (Config::kExternalTriggerPin).
+    // Off by default so a device with nothing wired to that pin can't be
+    // started by electrical noise.
+    bool externalTriggerEnabled = false;
 };
 
 struct AxisCalibrationData {

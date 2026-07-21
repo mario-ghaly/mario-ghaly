@@ -37,6 +37,12 @@ Core::CommandRouter commandRouter(axisManager, networkManager, safetyManager, ca
 
 uint32_t lastBroadcastMs = 0;
 
+// External hardware trigger input (Config::kExternalTriggerPin) - see the
+// safety note in Config/Pins.h before wiring anything to this pin.
+bool lastTriggerPinState = LOW;
+uint32_t lastTriggerFireMs = 0;
+constexpr uint32_t kTriggerDebounceMs = 300;
+
 Storage::MotionSettings restoreSavedState() {
     const Storage::MotionSettings settings = storageManager.loadSettings();
     axisManager.pan().setMaxSpeed(settings.maxSpeedPan);
@@ -58,6 +64,8 @@ Storage::MotionSettings restoreSavedState() {
         axisManager.axis(id).applyStoredCalibration(cal.minSteps, cal.maxSteps, cal.calibrated);
     }
 
+    commandRouter.setExternalTriggerEnabled(settings.externalTriggerEnabled);
+
     return settings;
 }
 
@@ -67,6 +75,7 @@ void setup() {
     panMotor.begin();
     tiltMotor.begin();
     axisManager.begin();
+    pinMode(Config::kExternalTriggerPin, INPUT);
 
     const Storage::MotionSettings settings = restoreSavedState();
     networkManager.begin(settings.deviceName);
@@ -87,6 +96,20 @@ void loop() {
     webSocketManager.update();
 
     const uint32_t now = millis();
+
+    // External trigger input: a rising edge starts Timeline playback in any
+    // connected browser tab (see data/js/timeline.js), same as pressing
+    // Play, but only while armed via the Settings page. Disarmed by default
+    // so a device with nothing wired to the pin can't be started by noise.
+    const bool triggerPinState = digitalRead(Config::kExternalTriggerPin);
+    if (triggerPinState == HIGH && lastTriggerPinState == LOW && (now - lastTriggerFireMs) > kTriggerDebounceMs) {
+        lastTriggerFireMs = now;
+        if (commandRouter.externalTriggerEnabled()) {
+            webSocketManager.broadcast("{\"type\":\"trigger\"}");
+        }
+    }
+    lastTriggerPinState = triggerPinState;
+
     if (now - lastBroadcastMs >= Config::kStateBroadcastIntervalMs) {
         lastBroadcastMs = now;
         if (webSocketManager.hasClients()) {

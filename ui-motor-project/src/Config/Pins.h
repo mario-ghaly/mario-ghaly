@@ -43,4 +43,16 @@ inline constexpr MicrostepPins kMicrostepPins{
 inline constexpr uint8_t kStatusLedPin = 2;   // onboard LED on most DevKit V1 boards
 inline constexpr uint8_t kFactoryResetPin = 4; // hold low at boot to force factory reset
 
+// External hardware trigger input (e.g. a physical start button) that starts
+// Timeline playback in any connected browser tab - see main.cpp's loop() and
+// data/js/timeline.js. GPIO 35 is input-only and free on the DevKit V1.
+//
+// IMPORTANT - ESP32 GPIOs are 3.3V logic and are NOT 5V tolerant. Do not
+// wire a 5V signal directly into this pin - it can damage or destroy the
+// pin/chip. If the external button/device truly drives 5V, step it down
+// first (a simple resistor voltage divider to ~3.3V, or an optocoupler for
+// full isolation). GPIO 34-39 have no internal pull resistor, so the
+// external circuit must drive a clean HIGH/LOW level itself.
+inline constexpr uint8_t kExternalTriggerPin = 35;
+
 } // namespace Config

@@ -256,7 +256,9 @@
         PanTiltSocket.send({ cmd: "moveTo", pan: Math.round(p.pan), tilt: Math.round(p.tilt) });
     }
 
-    document.getElementById("btnPlay").onclick = () => {
+    // Shared by the Play button and the external hardware trigger (see
+    // below) - both should start playback identically.
+    function startPlayback() {
         if (playing) return;
         playing = true;
         lastFrame = performance.now();
@@ -278,7 +280,8 @@
             if (playing) rafId = requestAnimationFrame(tick);
         };
         rafId = requestAnimationFrame(tick);
-    };
+    }
+    document.getElementById("btnPlay").onclick = startPlayback;
     document.getElementById("btnPause").onclick = () => {
         playing = false;
         if (rafId) cancelAnimationFrame(rafId);
@@ -342,6 +345,11 @@
     // or scrub is never disturbed by the ~100ms state broadcast.
     let lastRangeKey = "";
     PanTiltSocket.onState((state) => {
+        if (state.type === "trigger") {
+            showToast("External trigger received - starting playback");
+            startPlayback();
+            return;
+        }
         if (state.type !== "state") return;
         const { pan, tilt } = state.axes;
         latest.pan = pan;

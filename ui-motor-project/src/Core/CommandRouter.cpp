@@ -62,6 +62,8 @@ String CommandRouter::handleCommand(const String &json) {
         networkManager_.startScan();
     } else if (strcmp(cmd, "settingsSet") == 0) {
         handleSettingsSet(doc.as<JsonObjectConst>());
+    } else if (strcmp(cmd, "triggerTest") == 0) {
+        return "{\"type\":\"trigger\"}";
     } else if (strncmp(cmd, "cal", 3) == 0) {
         return handleCalibration(cmd, doc.as<JsonObjectConst>());
     } else if (strncmp(cmd, "preset", 6) == 0) {
@@ -111,6 +113,9 @@ void CommandRouter::handleSettingsSet(JsonObjectConst cmd) {
     if (!cmd["deviceName"].isNull()) {
         networkManager_.setDeviceName(cmd["deviceName"].as<String>());
     }
+    if (!cmd["externalTriggerEnabled"].isNull()) {
+        externalTriggerEnabled_ = cmd["externalTriggerEnabled"].as<bool>();
+    }
     persistCurrentSettings();
 }
 
@@ -124,6 +129,7 @@ void CommandRouter::persistCurrentSettings() {
     s.invertPan = axisManager_.pan().invertDirection();
     s.invertTilt = axisManager_.tilt().invertDirection();
     s.deviceName = networkManager_.status().deviceName;
+    s.externalTriggerEnabled = externalTriggerEnabled_;
     storageManager_.saveSettings(s);
 }
 
@@ -282,6 +288,7 @@ String CommandRouter::buildStateJson() const {
     settings["invertPan"] = axisManager_.pan().invertDirection();
     settings["invertTilt"] = axisManager_.tilt().invertDirection();
     settings["deviceName"] = netStatus.deviceName;
+    settings["externalTriggerEnabled"] = externalTriggerEnabled_;
 
     JsonArray presets = doc["presets"].to<JsonArray>();
     for (const Storage::Preset &p : storageManager_.loadPresets()) {

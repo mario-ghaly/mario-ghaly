@@ -106,6 +106,21 @@
     </div>
 
     <div class="card mt-16">
+        <h2>External Trigger</h2>
+        <p class="muted" style="font-size:0.85rem">
+            A physical button/signal wired to the device's trigger input can
+            start Timeline playback in any connected browser tab, the same
+            as pressing Play. The device's GPIO is 3.3V logic and is not 5V
+            tolerant - see the wiring note on the device.
+        </p>
+        <div class="checkbox-row">
+            <input type="checkbox" id="externalTriggerEnabled" />
+            <label for="externalTriggerEnabled">Enable External Trigger</label>
+        </div>
+        <button id="btnTestTrigger">Test Trigger</button>
+    </div>
+
+    <div class="card mt-16">
         <h2>Factory Reset</h2>
         <p class="muted" style="font-size:0.85rem">
             Erases all saved calibration, presets, settings and WiFi
