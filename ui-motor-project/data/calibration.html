@@ -93,12 +93,6 @@
                     <button class="btnGoCenter">Center</button>
                 </div>
             </div>
-
-            <div class="btn-row mt-16">
-                <button class="btnExportCal">💾 Export Calibration</button>
-                <button class="btnImportCal">📂 Import Calibration</button>
-                <input type="file" class="fileImportCal" accept="application/json" style="display:none" />
-            </div>
         </div>
 
         <div class="card" data-axis="tilt">
@@ -144,12 +138,19 @@
                     <button class="btnGoCenter">Center</button>
                 </div>
             </div>
+        </div>
+    </div>
 
-            <div class="btn-row mt-16">
-                <button class="btnExportCal">💾 Export Calibration</button>
-                <button class="btnImportCal">📂 Import Calibration</button>
-                <input type="file" class="fileImportCal" accept="application/json" style="display:none" />
-            </div>
+    <div class="card mt-16">
+        <h2>Backup &amp; Restore Calibration</h2>
+        <p class="muted" style="font-size:0.85rem">
+            Saves both Pan and Tilt calibration together in a single file,
+            and restores both from it later.
+        </p>
+        <div class="btn-row">
+            <button id="btnExportCal">&#128190; Export Calibration (Both Axes)</button>
+            <button id="btnImportCal">&#128193; Import Calibration (Both Axes)</button>
+            <input type="file" id="fileImportCal" accept="application/json" style="display:none" />
         </div>
     </div>
 </main>

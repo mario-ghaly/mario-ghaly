@@ -110,8 +110,9 @@
             card.querySelector(".btnGoMin").disabled = !a.calibrated;
             card.querySelector(".btnGoMax").disabled = !a.calibrated;
             card.querySelector(".btnGoCenter").disabled = !a.calibrated;
-            card.querySelector(".btnExportCal").disabled = !a.calibrated;
         }
+
+        document.getElementById("btnExportCal").disabled = !(state.axes.pan.calibrated || state.axes.tilt.calibrated);
     });
 
     for (const axis of ["pan", "tilt"]) {
@@ -148,44 +149,55 @@
         card.querySelector(".btnGoCenter").addEventListener("click", () => {
             if (latest[axis]) PanTiltSocket.send({ cmd: "moveTo", [axis]: latest[axis].home });
         });
-
-        // Export/Import a single axis's calibration to a local file - a
-        // plain backup/restore of the current min/max, not a named
-        // multi-profile system.
-        card.querySelector(".btnExportCal").addEventListener("click", () => {
-            const a = latest[axis];
-            if (!a || !a.calibrated) return;
-            const data = { axis, min: a.min, max: a.max };
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = `pantilt-${axis}-calibration.json`;
-            link.click();
-            URL.revokeObjectURL(link.href);
-            showToast("Calibration exported");
-        });
-        card.querySelector(".btnImportCal").addEventListener("click", () => {
-            card.querySelector(".fileImportCal").click();
-        });
-        card.querySelector(".fileImportCal").addEventListener("change", (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                try {
-                    const data = JSON.parse(reader.result);
-                    if (typeof data.min !== "number" || typeof data.max !== "number") {
-                        throw new Error("missing min/max");
-                    }
-                    PanTiltSocket.send({ cmd: "calImport", axis, min: data.min, max: data.max });
-                } catch (err) {
-                    showToast("Invalid calibration file");
-                }
-            };
-            reader.readAsText(file);
-            e.target.value = "";
-        });
     }
+
+    // Export/Import calibration for both axes together, in a single file -
+    // a plain backup/restore of the current min/max, not a named
+    // multi-profile system.
+    document.getElementById("btnExportCal").addEventListener("click", () => {
+        const data = {};
+        for (const axis of ["pan", "tilt"]) {
+            const a = latest[axis];
+            if (a && a.calibrated) data[axis] = { min: a.min, max: a.max };
+        }
+        if (Object.keys(data).length === 0) {
+            showToast("Calibrate at least one axis first");
+            return;
+        }
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "pantilt-calibration.json";
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast("Calibration exported");
+    });
+    document.getElementById("btnImportCal").addEventListener("click", () => {
+        document.getElementById("fileImportCal").click();
+    });
+    document.getElementById("fileImportCal").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const data = JSON.parse(reader.result);
+                let imported = 0;
+                for (const axis of ["pan", "tilt"]) {
+                    const entry = data[axis];
+                    if (entry && typeof entry.min === "number" && typeof entry.max === "number") {
+                        PanTiltSocket.send({ cmd: "calImport", axis, min: entry.min, max: entry.max });
+                        imported++;
+                    }
+                }
+                if (imported === 0) throw new Error("no valid axes in file");
+            } catch (err) {
+                showToast("Invalid calibration file");
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+    });
 
     // Same jogging behaviour as the Dashboard joystick.
     let jogVector = { pan: 0, tilt: 0 };
