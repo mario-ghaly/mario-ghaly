@@ -35,9 +35,19 @@ String CommandRouter::handleCommand(const String &json) {
 
     if (strcmp(cmd, "enable") == 0) {
         safetyManager_.clearEmergencyStop();
-        axisManager_.setEnabledAll(true);
+        AxisControl::AxisId axisId;
+        if (parseAxisId(doc["axis"] | "", axisId)) {
+            axisManager_.axis(axisId).setEnabled(true);
+        } else {
+            axisManager_.setEnabledAll(true);
+        }
     } else if (strcmp(cmd, "disable") == 0) {
-        axisManager_.setEnabledAll(false);
+        AxisControl::AxisId axisId;
+        if (parseAxisId(doc["axis"] | "", axisId)) {
+            axisManager_.axis(axisId).setEnabled(false);
+        } else {
+            axisManager_.setEnabledAll(false);
+        }
     } else if (strcmp(cmd, "home") == 0) {
         if (!safetyManager_.isEmergencyActive()) axisManager_.homeAll();
     } else if (strcmp(cmd, "stop") == 0) {

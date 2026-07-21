@@ -15,7 +15,9 @@
 // the only module that knows the wire format - the domain managers stay
 // JSON-agnostic.
 //
-// Full command set: enable, disable, home, stop, jog, moveTo, wifiConnect,
+// Full command set: enable, disable (each takes an optional "axis": "pan"/
+// "tilt" to target a single axis; omitted means all axes, preserving prior
+// behaviour), home, stop, jog, moveTo, wifiConnect,
 // settingsSet (persisted immediately via StorageManager), calBegin/
 // calSetMin/calSetMax/calSave/calCancel (a successful calSave persists),
 // presetSave/presetRename/presetDelete/presetMoveTo, factoryReset.

@@ -8,6 +8,10 @@
     const btnEnable = document.getElementById("btnEnable");
     const btnHome = document.getElementById("btnHome");
     const btnStop = document.getElementById("btnStop");
+    const btnEnablePan = document.getElementById("btnEnablePan");
+    const btnDisablePan = document.getElementById("btnDisablePan");
+    const btnEnableTilt = document.getElementById("btnEnableTilt");
+    const btnDisableTilt = document.getElementById("btnDisableTilt");
 
     const panCurrent = document.getElementById("panCurrent");
     const panTarget = document.getElementById("panTarget");
@@ -29,6 +33,8 @@
             motionStatusBar.className = "status-bar";
             motionStatusValue.textContent = "Unknown";
             btnEnable.classList.remove("state-on");
+            btnEnablePan.classList.remove("state-on");
+            btnEnableTilt.classList.remove("state-on");
             btnHome.classList.remove("state-active");
             btnStop.classList.remove("state-active");
         }
@@ -138,6 +144,8 @@
         // Buttons carry their own state too, so the operator reads it off
         // the control itself, not just the status line.
         btnEnable.classList.toggle("state-on", anyEnabled);
+        btnEnablePan.classList.toggle("state-on", pan.enabled);
+        btnEnableTilt.classList.toggle("state-on", tilt.enabled);
         btnHome.classList.toggle("state-active", pan.homing || tilt.homing);
         btnStop.classList.toggle("state-active", state.safety.emergency);
     });
@@ -147,6 +155,18 @@
     });
     document.getElementById("btnDisable").addEventListener("click", () => {
         PanTiltSocket.send({ cmd: "disable" });
+    });
+    btnEnablePan.addEventListener("click", () => {
+        PanTiltSocket.send({ cmd: "enable", axis: "pan" });
+    });
+    btnDisablePan.addEventListener("click", () => {
+        PanTiltSocket.send({ cmd: "disable", axis: "pan" });
+    });
+    btnEnableTilt.addEventListener("click", () => {
+        PanTiltSocket.send({ cmd: "enable", axis: "tilt" });
+    });
+    btnDisableTilt.addEventListener("click", () => {
+        PanTiltSocket.send({ cmd: "disable", axis: "tilt" });
     });
     document.getElementById("btnHome").addEventListener("click", () => {
         PanTiltSocket.send({ cmd: "home" });

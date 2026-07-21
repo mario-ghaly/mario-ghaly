@@ -71,9 +71,23 @@
 
     <div class="card mt-16">
         <h2>Controls</h2>
-        <div class="btn-row">
-            <button id="btnEnable" class="primary">Enable Motors</button>
-            <button id="btnDisable">Disable Motors</button>
+        <div class="axis-toggle-row pan">
+            <span class="name">Pan Motor</span>
+            <div class="btn-row">
+                <button id="btnEnablePan" class="primary">Enable</button>
+                <button id="btnDisablePan">Disable</button>
+            </div>
+        </div>
+        <div class="axis-toggle-row tilt">
+            <span class="name">Tilt Motor</span>
+            <div class="btn-row">
+                <button id="btnEnableTilt" class="primary">Enable</button>
+                <button id="btnDisableTilt">Disable</button>
+            </div>
+        </div>
+        <div class="btn-row mt-16">
+            <button id="btnEnable" class="primary">Enable Both</button>
+            <button id="btnDisable">Disable Both</button>
             <button id="btnHome">Home</button>
             <button id="btnStop" class="danger">Stop</button>
         </div>
