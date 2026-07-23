@@ -3,8 +3,6 @@
     const motorBadge = document.getElementById("motorBadge");
     const emergencyBadge = document.getElementById("emergencyBadge");
 
-    const motionStatusBar = document.getElementById("motionStatusBar");
-    const motionStatusValue = document.getElementById("motionStatusValue");
     const btnEnable = document.getElementById("btnEnable");
     const btnHome = document.getElementById("btnHome");
     const btnStop = document.getElementById("btnStop");
@@ -30,8 +28,6 @@
             setBadge(motorBadge, "Unknown", "muted");
             // Lost the link to the device - stop showing a state we can no
             // longer vouch for.
-            motionStatusBar.className = "status-bar";
-            motionStatusValue.textContent = "Unknown";
             btnEnable.classList.remove("state-on");
             btnEnablePan.classList.remove("state-on");
             btnEnableTilt.classList.remove("state-on");
@@ -135,11 +131,6 @@
         } else {
             setBadge(emergencyBadge, "Clear", "ok");
         }
-
-        // Motion Status bar: always visible, one line of truth for machine state.
-        const status = motionStatusFor(state);
-        motionStatusBar.className = "status-bar" + (status.cls ? " " + status.cls : "");
-        motionStatusValue.textContent = status.label;
 
         // Buttons carry their own state too, so the operator reads it off
         // the control itself, not just the status line.

@@ -99,3 +99,207 @@ function renderRig(suffix, panState, tiltState) {
     document.getElementById("rigLens" + suffix).setAttribute("cx", (ax + 11).toFixed(1));
     document.getElementById("rigLens" + suffix).setAttribute("cy", ay.toFixed(1));
 }
+
+// Single shared Timeline playback engine, used by the Timeline page's own
+// transport controls, the global toolbar's Play button (every page) and
+// the external hardware trigger - so "Play" always means exactly the same
+// thing wherever it's triggered from, with exactly one "is it playing"
+// state. The sequence itself is mirrored to localStorage so a page other
+// than Timeline can play it back without ever having loaded the editor.
+const SequencePlayer = (() => {
+    const STORAGE_KEY = "pantiltTimelineSequence";
+    let moves = null;
+    let loop = false;
+    let playing = false;
+    let scrubT = 0;
+    let rafId = null;
+    let lastFrame = 0;
+    let lastMoveSendMs = 0;
+    const listeners = new Set();
+
+    function notify() {
+        listeners.forEach((fn) => fn());
+    }
+
+    function ease(t) {
+        return 1 - Math.pow(1 - t, 3);
+    }
+
+    function duration() {
+        if (!moves || moves.length < 2) return 0;
+        return Math.max(4, moves[moves.length - 1].t + 1);
+    }
+
+    function interpAt(time) {
+        if (!moves || moves.length === 0) return { pan: 0, tilt: 0 };
+        if (time <= moves[0].t) return { pan: moves[0].pan, tilt: moves[0].tilt };
+        for (let i = 0; i < moves.length - 1; i++) {
+            const a = moves[i], b = moves[i + 1];
+            if (time >= a.t && time <= b.t) {
+                const f = b.t === a.t ? 1 : ease((time - a.t) / (b.t - a.t));
+                return { pan: a.pan + (b.pan - a.pan) * f, tilt: a.tilt + (b.tilt - a.tilt) * f };
+            }
+        }
+        const last = moves[moves.length - 1];
+        return { pan: last.pan, tilt: last.tilt };
+    }
+
+    // Loads the last-saved sequence from localStorage into memory. Returns
+    // whether a usable sequence was found.
+    function load() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return false;
+            const data = JSON.parse(raw);
+            if (!Array.isArray(data.moves) || data.moves.length < 2) return false;
+            moves = data.moves;
+            loop = !!data.loop;
+            return true;
+        } catch (err) {
+            return false;
+        }
+    }
+
+    // Called by the Timeline editor after every edit (add/drag/delete/load)
+    // so any other page's Play button and the external trigger always see
+    // the current sequence, not a stale one.
+    function save(newMoves, newLoop) {
+        moves = newMoves;
+        loop = newLoop;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ moves, loop }));
+    }
+
+    function sendInterpolatedMove() {
+        const now = performance.now();
+        if (now - lastMoveSendMs < 100) return;
+        lastMoveSendMs = now;
+        const p = interpAt(scrubT);
+        PanTiltSocket.send({ cmd: "moveTo", pan: Math.round(p.pan), tilt: Math.round(p.tilt) });
+    }
+
+    function play() {
+        if (playing) return;
+        if (!moves) load();
+        if (!moves || moves.length < 2) {
+            showToast("No Timeline sequence saved yet");
+            return;
+        }
+        playing = true;
+        lastFrame = performance.now();
+        const tick = (now) => {
+            if (!playing) return;
+            const dt = (now - lastFrame) / 1000;
+            lastFrame = now;
+            scrubT += dt;
+            if (scrubT >= duration()) {
+                if (loop) scrubT = 0;
+                else {
+                    scrubT = duration();
+                    playing = false;
+                }
+            }
+            sendInterpolatedMove();
+            notify();
+            if (playing) rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+        notify();
+    }
+
+    function pause() {
+        playing = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        notify();
+    }
+
+    function rewind() {
+        pause();
+        scrubT = 0;
+        sendInterpolatedMove();
+        notify();
+    }
+
+    function setScrubT(t) {
+        scrubT = t;
+        sendInterpolatedMove();
+        notify();
+    }
+
+    return {
+        load,
+        save,
+        play,
+        pause,
+        rewind,
+        setScrubT,
+        duration,
+        interpAt,
+        get moves() {
+            return moves;
+        },
+        get loop() {
+            return loop;
+        },
+        get playing() {
+            return playing;
+        },
+        get scrubT() {
+            return scrubT;
+        },
+        // Subscribes to every play/pause/tick/scrub change; returns an
+        // unsubscribe function.
+        onChange(fn) {
+            listeners.add(fn);
+            return () => listeners.delete(fn);
+        },
+    };
+})();
+
+// Small persistent toolbar injected right under the nav on every page:
+// live Motion Status, a Play button (starts SequencePlayer with whatever
+// sequence was last saved on the Timeline page) and a Stop button
+// (emergency stop) - reachable without navigating to the Dashboard first.
+function initGlobalToolbar() {
+    const nav = document.querySelector("nav.topnav");
+    if (!nav) return;
+
+    const bar = document.createElement("div");
+    bar.className = "global-toolbar";
+    bar.innerHTML =
+        '<span class="global-toolbar-dot"></span>' +
+        '<span class="global-toolbar-label">Idle</span>' +
+        '<button class="small gtPlay" title="Start Timeline playback">&#9658; Play</button>' +
+        '<button class="small danger gtStop" title="Emergency Stop">&#9632; Stop</button>';
+    nav.insertAdjacentElement("afterend", bar);
+
+    const label = bar.querySelector(".global-toolbar-label");
+    const stopBtn = bar.querySelector(".gtStop");
+
+    bar.querySelector(".gtPlay").addEventListener("click", () => SequencePlayer.play());
+    stopBtn.addEventListener("click", () => {
+        PanTiltSocket.send({ cmd: "stop" });
+        showToast("Emergency stop triggered");
+    });
+
+    PanTiltSocket.onState((state) => {
+        if (state.type === "trigger") {
+            showToast("External trigger received - starting playback");
+            SequencePlayer.play();
+            return;
+        }
+        if (state.type !== "state") return;
+        const status = motionStatusFor(state);
+        bar.className = "global-toolbar" + (status.cls ? " " + status.cls : "");
+        label.textContent = status.label;
+        stopBtn.classList.toggle("state-active", state.safety.emergency);
+    });
+}
+
+// common.js loads before ws.js on every page (script tag order), so
+// PanTiltSocket doesn't exist yet at this point - defer until the rest of
+// the page's scripts (ws.js included) have run.
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initGlobalToolbar);
+} else {
+    initGlobalToolbar();
+}

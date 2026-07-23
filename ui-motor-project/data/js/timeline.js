@@ -1,20 +1,16 @@
 (() => {
-    // Keyframe sequence lives entirely in this page's memory - there is no
-    // firmware-side sequencer. Playback works by streaming the same
-    // "moveTo" command the Dashboard uses, at a throttled interval, as this
-    // script interpolates between keyframes. This keeps the WebSocket
-    // protocol and firmware architecture completely unchanged.
+    // Keyframe sequence lives entirely in this page's memory while editing;
+    // actual playback (motor movement) is delegated to the shared
+    // SequencePlayer (see common.js) so the Timeline page's own transport
+    // controls, the global toolbar's Play button (every page) and the
+    // external hardware trigger all drive exactly the same "is it playing"
+    // state instead of three independent copies.
     let moves = [
         { t: 0, pan: 0, tilt: 0, spd: 500 },
         { t: 4, pan: 0, tilt: 0, spd: 500 },
     ];
     let pxPerSec = 90;
     let selected = -1;
-    let playing = false;
-    let scrubT = 0;
-    let rafId = null;
-    let lastFrame = 0;
-    let lastMoveSendMs = 0;
 
     // Last state broadcast per axis - used to scale the track to each
     // axis's real calibrated Min/Max, and to drive the live rig preview.
@@ -55,6 +51,13 @@
         }
         const last = moves[moves.length - 1];
         return { pan: last.pan, tilt: last.tilt };
+    }
+
+    // Pushes the current editor state into the shared player so Play (from
+    // this page, the global toolbar, or the external trigger) always uses
+    // whatever was last edited here.
+    function syncPlayer() {
+        SequencePlayer.save(moves, document.getElementById("loopChk").checked);
     }
 
     function renderTimeline() {
@@ -100,8 +103,11 @@
 
     // Updates only the playhead position, clock and segment readout - the
     // cheap parts that change every animation frame during playback/scrub.
-    // Deliberately does not touch the keyframe/track DOM.
+    // Deliberately does not touch the keyframe/track DOM. Reads scrubT from
+    // the shared SequencePlayer, since playback may have been started from
+    // the global toolbar or the external trigger, not just this page.
     function updatePlayhead() {
+        const scrubT = SequencePlayer.scrubT;
         document.getElementById("playhead").style.left = scrubT * pxPerSec + "px";
         document.getElementById("scrubHit").style.left = scrubT * pxPerSec + "px";
         document.getElementById("tcNow").textContent = fmtTime(scrubT);
@@ -170,6 +176,7 @@
         function up() {
             track.removeEventListener("pointermove", move);
             track.removeEventListener("pointerup", up);
+            syncPlayer();
         }
         track.addEventListener("pointermove", move);
         track.addEventListener("pointerup", up);
@@ -199,6 +206,7 @@
             m.spd = +document.getElementById("kfSpeed").value;
             moves.sort((a, b) => a.t - b.t);
             renderTimeline();
+            syncPlayer();
         });
     });
     document.getElementById("btnDeleteKf").onclick = () => {
@@ -207,6 +215,7 @@
         selected = -1;
         document.getElementById("kfPanel").style.display = "none";
         renderTimeline();
+        syncPlayer();
     };
 
     [
@@ -226,15 +235,15 @@
             moves.push(nm);
             moves.sort((a, b) => a.t - b.t);
             selectKf(moves.indexOf(nm));
+            syncPlayer();
         });
     });
 
     const scrubHit = document.getElementById("scrubHit"), ruler = document.getElementById("ruler");
     function scrubTo(clientX) {
         const r = document.getElementById("tlInner").getBoundingClientRect();
-        scrubT = Math.max(0, Math.min(duration(), (clientX - r.left) / pxPerSec));
-        sendInterpolatedMove();
-        updatePlayhead();
+        const t = Math.max(0, Math.min(duration(), (clientX - r.left) / pxPerSec));
+        SequencePlayer.setScrubT(t);
     }
     [scrubHit, ruler].forEach((el) =>
         el.addEventListener("pointerdown", (e) => {
@@ -246,53 +255,14 @@
         })
     );
 
-    // Streams the same "moveTo" command the Dashboard uses - throttled so a
-    // fast scrub or a 60fps playback loop doesn't flood the WebSocket.
-    function sendInterpolatedMove() {
-        const now = performance.now();
-        if (now - lastMoveSendMs < 100) return;
-        lastMoveSendMs = now;
-        const p = interpAt(scrubT);
-        PanTiltSocket.send({ cmd: "moveTo", pan: Math.round(p.pan), tilt: Math.round(p.tilt) });
-    }
+    document.getElementById("btnPlay").onclick = () => {
+        syncPlayer();
+        SequencePlayer.play();
+    };
+    document.getElementById("btnPause").onclick = () => SequencePlayer.pause();
+    document.getElementById("btnRewind").onclick = () => SequencePlayer.rewind();
+    document.getElementById("loopChk").addEventListener("change", syncPlayer);
 
-    // Shared by the Play button and the external hardware trigger (see
-    // below) - both should start playback identically.
-    function startPlayback() {
-        if (playing) return;
-        playing = true;
-        lastFrame = performance.now();
-        const tick = (now) => {
-            if (!playing) return;
-            const dt = (now - lastFrame) / 1000;
-            lastFrame = now;
-            scrubT += dt;
-            if (scrubT >= duration()) {
-                if (document.getElementById("loopChk").checked) {
-                    scrubT = 0;
-                } else {
-                    scrubT = duration();
-                    playing = false;
-                }
-            }
-            sendInterpolatedMove();
-            updatePlayhead();
-            if (playing) rafId = requestAnimationFrame(tick);
-        };
-        rafId = requestAnimationFrame(tick);
-    }
-    document.getElementById("btnPlay").onclick = startPlayback;
-    document.getElementById("btnPause").onclick = () => {
-        playing = false;
-        if (rafId) cancelAnimationFrame(rafId);
-    };
-    document.getElementById("btnRewind").onclick = () => {
-        playing = false;
-        if (rafId) cancelAnimationFrame(rafId);
-        scrubT = 0;
-        sendInterpolatedMove();
-        updatePlayhead();
-    };
     document.getElementById("zoomIn").onclick = () => {
         pxPerSec = Math.min(220, pxPerSec + 30);
         renderTimeline();
@@ -322,14 +292,14 @@
             try {
                 const data = JSON.parse(reader.result);
                 if (!Array.isArray(data.moves) || data.moves.length < 2) throw new Error("bad file");
-                playing = false;
-                if (rafId) cancelAnimationFrame(rafId);
+                SequencePlayer.pause();
                 moves = data.moves;
                 document.getElementById("loopChk").checked = !!data.loop;
                 selected = -1;
                 document.getElementById("kfPanel").style.display = "none";
-                scrubT = 0;
+                SequencePlayer.setScrubT(0);
                 renderTimeline();
+                syncPlayer();
                 showToast("Timeline loaded");
             } catch (err) {
                 showToast("Invalid timeline file");
@@ -339,17 +309,28 @@
         e.target.value = "";
     });
 
+    // Resume editing the last-saved sequence if there is one, so this page
+    // agrees with whatever the global toolbar/external trigger would play.
+    // Otherwise persist the built-in starter sequence immediately so Play
+    // works from anywhere even before the user edits anything.
+    if (SequencePlayer.load()) {
+        moves = SequencePlayer.moves;
+        document.getElementById("loopChk").checked = SequencePlayer.loop;
+    } else {
+        syncPlayer();
+    }
+
+    // Re-renders the playhead/time/segment readout on every play/pause/tick/
+    // scrub, no matter what started it (this page's own controls, the
+    // global toolbar, or the external trigger).
+    SequencePlayer.onChange(updatePlayhead);
+
     // Live rig preview + position readouts follow the real device state,
     // same as every other page. The track/keyframe DOM is only rebuilt when
     // an axis's calibrated range actually changes, so an in-progress drag
     // or scrub is never disturbed by the ~100ms state broadcast.
     let lastRangeKey = "";
     PanTiltSocket.onState((state) => {
-        if (state.type === "trigger") {
-            showToast("External trigger received - starting playback");
-            startPlayback();
-            return;
-        }
         if (state.type !== "state") return;
         const { pan, tilt } = state.axes;
         latest.pan = pan;
