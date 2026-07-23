@@ -115,6 +115,7 @@ const SequencePlayer = (() => {
     let rafId = null;
     let lastFrame = 0;
     let lastMoveSendMs = 0;
+    let latestPos = { pan: 0, tilt: 0 };
     const listeners = new Set();
 
     function notify() {
@@ -209,11 +210,17 @@ const SequencePlayer = (() => {
     function pause() {
         playing = false;
         if (rafId) cancelAnimationFrame(rafId);
+        // Hold exactly where the rig actually is right now - without this,
+        // the axis keeps coasting toward whatever target was last sent
+        // (its own trapezoidal ramp doesn't know playback stopped), so
+        // "Pause" wouldn't actually stop the motor until it got there.
+        PanTiltSocket.send({ cmd: "moveTo", pan: Math.round(latestPos.pan), tilt: Math.round(latestPos.tilt) });
         notify();
     }
 
     function rewind() {
-        pause();
+        playing = false;
+        if (rafId) cancelAnimationFrame(rafId);
         scrubT = 0;
         sendInterpolatedMove();
         notify();
@@ -225,6 +232,12 @@ const SequencePlayer = (() => {
         notify();
     }
 
+    // Fed by the global toolbar's state listener (every page) with the
+    // rig's real position, so pause() knows where to hold.
+    function setLatestPosition(pan, tilt) {
+        latestPos = { pan, tilt };
+    }
+
     return {
         load,
         save,
@@ -232,6 +245,7 @@ const SequencePlayer = (() => {
         pause,
         rewind,
         setScrubT,
+        setLatestPosition,
         duration,
         interpAt,
         get moves() {
@@ -293,6 +307,7 @@ function initGlobalToolbar() {
             return;
         }
         if (state.type !== "state") return;
+        SequencePlayer.setLatestPosition(state.axes.pan.position, state.axes.tilt.position);
         const status = motionStatusFor(state);
         bar.className = "global-toolbar" + (status.cls ? " " + status.cls : "");
         label.textContent = status.label;
