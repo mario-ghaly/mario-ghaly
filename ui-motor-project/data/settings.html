@@ -113,11 +113,20 @@
             as pressing Play. The device's GPIO is 3.3V logic and is not 5V
             tolerant - see the wiring note on the device.
         </p>
+        <p class="muted" style="font-size:0.85rem">
+            Wiring can be verified safely before arming anything: every
+            detected signal blinks the onboard LED and updates the status
+            below, whether or not the trigger is armed to actually move.
+        </p>
         <div class="checkbox-row">
             <input type="checkbox" id="externalTriggerEnabled" />
             <label for="externalTriggerEnabled">Enable External Trigger</label>
         </div>
         <button id="btnTestTrigger">Test Trigger</button>
+        <div class="status-row mt-16">
+            <span class="status-label">Last Signal</span>
+            <span id="triggerLastSignal" class="badge muted">None yet</span>
+        </div>
     </div>
 
     <div class="card mt-16">

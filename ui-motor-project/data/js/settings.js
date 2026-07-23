@@ -32,10 +32,6 @@
     }
 
     PanTiltSocket.onState((state) => {
-        if (state.type === "trigger") {
-            showToast("External trigger fired");
-            return;
-        }
         if (state.type !== "state") return;
 
         // WiFi status readouts always stay live.
@@ -97,6 +93,18 @@
 
     el("btnTestTrigger").addEventListener("click", () => {
         PanTiltSocket.send({ cmd: "triggerTest" });
+    });
+
+    // common.js dispatches this whenever any trigger signal is detected
+    // (real GPIO edge or Test Trigger), armed or not, so this indicator
+    // works even before the user arms anything.
+    document.addEventListener("externalTriggerSignal", (e) => {
+        const now = new Date().toLocaleTimeString();
+        if (e.detail.armed) {
+            setBadge(el("triggerLastSignal"), `Detected at ${now} - started playback`, "ok");
+        } else {
+            setBadge(el("triggerLastSignal"), `Detected at ${now} - not armed`, "warn");
+        }
     });
 
     el("btnWifiScan").addEventListener("click", () => {

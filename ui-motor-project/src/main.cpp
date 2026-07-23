@@ -43,6 +43,12 @@ bool lastTriggerPinState = LOW;
 uint32_t lastTriggerFireMs = 0;
 constexpr uint32_t kTriggerDebounceMs = 300;
 
+// Blinks the onboard LED on every detected trigger edge, armed or not, so
+// wiring can be verified (a physical, no-laptop-needed confirmation) before
+// arming it to actually move anything.
+uint32_t ledOffAtMs = 0;
+constexpr uint32_t kTriggerLedMs = 200;
+
 Storage::MotionSettings restoreSavedState() {
     const Storage::MotionSettings settings = storageManager.loadSettings();
     axisManager.pan().setMaxSpeed(settings.maxSpeedPan);
@@ -76,6 +82,7 @@ void setup() {
     tiltMotor.begin();
     axisManager.begin();
     pinMode(Config::kExternalTriggerPin, INPUT);
+    pinMode(Config::kStatusLedPin, OUTPUT);
 
     const Storage::MotionSettings settings = restoreSavedState();
     networkManager.begin(settings.deviceName);
@@ -97,18 +104,27 @@ void loop() {
 
     const uint32_t now = millis();
 
-    // External trigger input: a rising edge starts Timeline playback in any
-    // connected browser tab (see data/js/timeline.js), same as pressing
-    // Play, but only while armed via the Settings page. Disarmed by default
-    // so a device with nothing wired to the pin can't be started by noise.
+    // External trigger input: a rising edge always blinks the onboard LED
+    // and tells connected browsers a signal was detected (so wiring can be
+    // verified with no risk of movement), and - only while armed via the
+    // Settings page - also starts Timeline playback in any connected
+    // browser tab (see data/js/timeline.js), same as pressing Play.
+    // Disarmed by default so a device with nothing wired to the pin can't
+    // be started by noise.
     const bool triggerPinState = digitalRead(Config::kExternalTriggerPin);
     if (triggerPinState == HIGH && lastTriggerPinState == LOW && (now - lastTriggerFireMs) > kTriggerDebounceMs) {
         lastTriggerFireMs = now;
-        if (commandRouter.externalTriggerEnabled()) {
-            webSocketManager.broadcast("{\"type\":\"trigger\"}");
-        }
+        digitalWrite(Config::kStatusLedPin, HIGH);
+        ledOffAtMs = now + kTriggerLedMs;
+        const bool armed = commandRouter.externalTriggerEnabled();
+        webSocketManager.broadcast(String("{\"type\":\"trigger\",\"armed\":") + (armed ? "true" : "false") + "}");
     }
     lastTriggerPinState = triggerPinState;
+
+    if (ledOffAtMs != 0 && static_cast<int32_t>(now - ledOffAtMs) >= 0) {
+        digitalWrite(Config::kStatusLedPin, LOW);
+        ledOffAtMs = 0;
+    }
 
     if (now - lastBroadcastMs >= Config::kStateBroadcastIntervalMs) {
         lastBroadcastMs = now;

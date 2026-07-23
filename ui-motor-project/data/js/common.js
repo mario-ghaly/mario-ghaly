@@ -283,8 +283,13 @@ function initGlobalToolbar() {
 
     PanTiltSocket.onState((state) => {
         if (state.type === "trigger") {
-            showToast("External trigger received - starting playback");
-            SequencePlayer.play();
+            if (state.armed) {
+                showToast("External trigger received - starting playback");
+                SequencePlayer.play();
+            } else {
+                showToast("🔔 External trigger signal detected (not armed - no motion started)");
+            }
+            document.dispatchEvent(new CustomEvent("externalTriggerSignal", { detail: { armed: !!state.armed } }));
             return;
         }
         if (state.type !== "state") return;

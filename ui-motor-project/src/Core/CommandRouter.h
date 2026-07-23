@@ -24,8 +24,11 @@
 // settingsSet (persisted immediately via StorageManager; also carries
 // externalTriggerEnabled, which arms/disarms the external trigger GPIO -
 // see main.cpp's loop()), triggerTest (manually fires the same
-// {"type":"trigger"} broadcast the GPIO produces, for testing without
-// hardware wired up yet), calBegin/calSetMin/calSetMax/calSave/calCancel (a
+// {"type":"trigger","armed":bool} broadcast the GPIO produces - "armed"
+// reflects whether it's currently armed, so testing shows the same
+// detected-but-not-armed feedback the real signal would give before it's
+// armed - for testing without hardware wired up yet),
+// calBegin/calSetMin/calSetMax/calSave/calCancel (a
 // successful calSave persists), calImport (applies and persists a min/max
 // pair restored from an exported calibration file, without the physical
 // jog-to-limit workflow), presetSave/presetRename/presetDelete/

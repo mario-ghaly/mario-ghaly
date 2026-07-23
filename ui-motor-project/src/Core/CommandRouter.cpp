@@ -63,7 +63,11 @@ String CommandRouter::handleCommand(const String &json) {
     } else if (strcmp(cmd, "settingsSet") == 0) {
         handleSettingsSet(doc.as<JsonObjectConst>());
     } else if (strcmp(cmd, "triggerTest") == 0) {
-        return "{\"type\":\"trigger\"}";
+        // Mirrors the real GPIO edge's behaviour exactly, including
+        // whether it's currently armed, so testing before any wiring is
+        // done shows the same "detected but not armed" feedback the real
+        // signal would give.
+        return String("{\"type\":\"trigger\",\"armed\":") + (externalTriggerEnabled_ ? "true" : "false") + "}";
     } else if (strncmp(cmd, "cal", 3) == 0) {
         return handleCalibration(cmd, doc.as<JsonObjectConst>());
     } else if (strncmp(cmd, "preset", 6) == 0) {
