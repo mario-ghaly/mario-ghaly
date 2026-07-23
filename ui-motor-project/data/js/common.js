@@ -10,7 +10,12 @@ function showToast(message, durationMs = 2200) {
 
 function setBadge(el, text, kind) {
     el.textContent = text;
-    el.className = `badge ${kind}`;
+    // Only touch the "badge"/state classes, not the whole className - some
+    // callers (Calibration) re-select this element by another class (e.g.
+    // "calBadge") on every render tick, so overwriting className outright
+    // would strip that marker class and break the very next lookup.
+    el.classList.remove("ok", "warn", "danger", "muted");
+    el.classList.add("badge", kind);
 }
 
 // Single source of truth for "what is the machine doing right now",
