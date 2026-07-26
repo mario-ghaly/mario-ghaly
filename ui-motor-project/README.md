@@ -96,9 +96,9 @@ libraries below are fetched automatically on the first build.
 > **Note on this repository's sandbox:** the environment this was developed
 > in has no network access to the PlatformIO package registry, so `pio run`
 > could not be executed here. `.github/workflows/ui-motor-project-build.yml`
-> runs the real `pio run` for **both** board targets plus the host test
-> suite on every push — that workflow is the build-verification source of
-> truth. Locally, any machine with normal network access builds it directly.
+> runs the real `pio run` plus the host test suite on every push — that
+> workflow is the build-verification source of truth. Locally, any machine
+> with normal network access builds it directly.
 
 ---
 
@@ -114,6 +114,10 @@ pio run -t uploadfs          # 2. upload data/ (Web UI) to the LittleFS partitio
 pio device monitor           # optional: serial console @ 115200 baud
 ```
 
+Step 2 is easy to forget, and skipping it is the single most common way to
+end up with a device that connects but serves a blank page: the firmware
+boots fine, but there is no `index.html` in flash for it to serve.
+
 First-boot flow after flashing:
 
 1. Device finds no saved WiFi credentials → starts an Access Point
@@ -122,6 +126,28 @@ First-boot flow after flashing:
    submit your network credentials.
 3. The device reconnects to your WiFi automatically on subsequent boots, and
    falls back to the Access Point if it can't.
+
+### ESP32-S3 specifics
+
+**Use the right USB port.** S3 dev boards have two USB-C sockets. The one
+labelled **UART** (the CH340/CP210x bridge) is the reliable choice for
+flashing. The one labelled **USB** is the chip's native port — it works, but
+it disappears from the host every time the chip resets, which makes uploads
+and the serial monitor flakier.
+
+**If upload fails to start**, put the board in download mode by hand: hold
+**BOOT**, tap **RESET**, release **BOOT**, then run the upload again. Some S3
+boards need this because they lack the auto-reset circuit.
+
+**Confirm the module really is an N16R8.** `platformio.ini` sets
+`board_build.arduino.memory_type = qio_opi`, which is specific to octal
+PSRAM. On a board with a different memory type the firmware still boots but
+misbehaves around PSRAM. The serial monitor prints the detected flash and
+PSRAM size at boot — check it says 16 MB flash and 8 MB PSRAM.
+
+**A first flash of a board that has run other firmware** can inherit a stale
+partition layout. `pio run -t erase` wipes it, after which re-run both the
+firmware and filesystem uploads.
 
 ---
 

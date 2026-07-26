@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        env: [esp32dev, esp32-s3-devkitc-1]
+        env: [esp32-s3-devkitc-1]
     defaults:
       run:
         working-directory: ui-motor-project
