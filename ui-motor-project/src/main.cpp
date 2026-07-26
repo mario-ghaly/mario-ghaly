@@ -49,6 +49,40 @@ constexpr uint32_t kTriggerDebounceMs = 300;
 uint32_t ledOffAtMs = 0;
 constexpr uint32_t kTriggerLedMs = 200;
 
+// Debounced press detector for the active-low front-panel buttons: they idle
+// HIGH on the internal pull-up, so a press is a HIGH->LOW edge.
+struct PanelButton {
+    uint8_t pin;
+    int lastState = HIGH;
+    uint32_t lastPressMs = 0;
+
+    bool pressed(uint32_t now) {
+        const int state = digitalRead(pin);
+        const bool isPress = state == LOW && lastState == HIGH && (now - lastPressMs) > kTriggerDebounceMs;
+        if (isPress) lastPressMs = now;
+        lastState = state;
+        return isPress;
+    }
+};
+
+PanelButton playButton{Config::kButtonPlayPin};
+PanelButton stopButton{Config::kButtonStopPin};
+
+// Emits the same {"type":"trigger"} broadcast for both the external trigger
+// input and the panel Play button, so connected browsers can't tell them
+// apart. The LED blinks either way, which is what makes it possible to
+// verify wiring before arming anything.
+//
+// "armed" differs by source on purpose: the arm switch exists to stop a
+// floating or noisy external wire from starting the rig, which simply
+// doesn't apply to a button physically mounted on the panel - so a panel
+// press is always authorised.
+void fireTriggerSignal(uint32_t now, bool armed) {
+    digitalWrite(Config::kStatusLedPin, HIGH);
+    ledOffAtMs = now + kTriggerLedMs;
+    webSocketManager.broadcast(String("{\"type\":\"trigger\",\"armed\":") + (armed ? "true" : "false") + "}");
+}
+
 Storage::MotionSettings restoreSavedState() {
     const Storage::MotionSettings settings = storageManager.loadSettings();
     axisManager.pan().setMaxSpeed(settings.maxSpeedPan);
@@ -81,8 +115,12 @@ void setup() {
     panMotor.begin();
     tiltMotor.begin();
     axisManager.begin();
-    pinMode(Config::kExternalTriggerPin, INPUT);
+    // Pulled down so an unwired trigger pin reads a clean LOW and can't fire
+    // on floating-pin noise - the external circuit only has to drive it HIGH.
+    pinMode(Config::kExternalTriggerPin, INPUT_PULLDOWN);
     pinMode(Config::kStatusLedPin, OUTPUT);
+    pinMode(Config::kButtonPlayPin, INPUT_PULLUP);
+    pinMode(Config::kButtonStopPin, INPUT_PULLUP);
 
     const Storage::MotionSettings settings = restoreSavedState();
     networkManager.begin(settings.deviceName);
@@ -114,12 +152,18 @@ void loop() {
     const bool triggerPinState = digitalRead(Config::kExternalTriggerPin);
     if (triggerPinState == HIGH && lastTriggerPinState == LOW && (now - lastTriggerFireMs) > kTriggerDebounceMs) {
         lastTriggerFireMs = now;
-        digitalWrite(Config::kStatusLedPin, HIGH);
-        ledOffAtMs = now + kTriggerLedMs;
-        const bool armed = commandRouter.externalTriggerEnabled();
-        webSocketManager.broadcast(String("{\"type\":\"trigger\",\"armed\":") + (armed ? "true" : "false") + "}");
+        fireTriggerSignal(now, commandRouter.externalTriggerEnabled());
     }
     lastTriggerPinState = triggerPinState;
+
+    // Panel buttons. Stop goes straight to the same latch the web UI's Stop
+    // uses; Play raises the same trigger signal as the input above.
+    if (stopButton.pressed(now)) {
+        safetyManager.triggerEmergencyStop();
+    }
+    if (playButton.pressed(now)) {
+        fireTriggerSignal(now, /*armed=*/true);
+    }
 
     if (ledOffAtMs != 0 && static_cast<int32_t>(now - ledOffAtMs) >= 0) {
         digitalWrite(Config::kStatusLedPin, LOW);

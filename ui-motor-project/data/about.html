@@ -23,7 +23,7 @@
         <h2>Project</h2>
         <div class="status-row"><span class="status-label">Name</span><span>UI Motor Project - Pan &amp; Tilt Head</span></div>
         <div class="status-row"><span class="status-label">Version</span><span>1.0</span></div>
-        <div class="status-row"><span class="status-label">MCU</span><span>ESP32 DevKit V1 (DOIT)</span></div>
+        <div class="status-row"><span class="status-label">MCU</span><span>ESP32-S3-N16R8 (16MB flash, 8MB PSRAM)</span></div>
         <div class="status-row"><span class="status-label">Drivers</span><span>2 &times; A4988</span></div>
         <div class="status-row"><span class="status-label">Motors</span><span>2 &times; NEMA17</span></div>
     </div>
@@ -71,14 +71,31 @@
     </div>
 
     <div class="card mt-16">
+        <h2>Hardware Controls</h2>
+        <p>
+            Three physical inputs work alongside the web UI. <strong>Stop</strong>
+            halts both axes immediately and stays latched until you enable the
+            motors again - it works even with no browser open.
+            <strong>Play</strong> starts the saved Timeline sequence, exactly
+            like the Play button on screen. The separate <strong>trigger
+            input</strong> lets another device start a sequence, and must be
+            armed on the Settings page first.
+        </p>
+        <p class="muted">
+            Every detected trigger signal blinks the status LED whether or not
+            it is armed, so wiring can be checked without any risk of the rig
+            moving.
+        </p>
+    </div>
+
+    <div class="card mt-16">
         <h2>Planned for Future Versions</h2>
         <p class="muted">
-            Limit switches, standalone (device-side) sequence playback,
-            camera trigger output, Bluetooth, OTA updates, and
-            ESP32-S3-specific features are intentionally not implemented in
-            Version 1.0, but the module architecture (Core / Motor / Axis /
-            Storage / Network / WebServer / Calibration / Safety / Config)
-            was designed to add them without a rewrite.
+            Limit switches, standalone (device-side) sequence playback, camera
+            trigger output, Bluetooth and OTA updates are intentionally not
+            implemented in Version 1.0, but the module architecture (Core /
+            Motor / Axis / Storage / Network / WebServer / Calibration /
+            Safety / Config) was designed to add them without a rewrite.
         </p>
     </div>
 </main>

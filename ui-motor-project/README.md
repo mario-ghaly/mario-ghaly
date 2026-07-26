@@ -27,11 +27,38 @@ responsive Web UI over **WebSocket** — no HTTP polling.
 
 | | |
 |---|---|
-| MCU | ESP32 DevKit V1 (DOIT). ESP32-S3 build target reserved for the future; no S3-specific code yet. |
+| MCU | ESP32-S3-N16R8 (16 MB QIO flash, 8 MB octal PSRAM) |
 | Drivers | 2 × A4988 |
 | Motors | 2 × NEMA17 |
 | Power | 12 V DC (motors) |
 | Comms | USB (flashing / serial) + WiFi (control) |
+| Panel I/O | Play + Stop buttons, status LED, external trigger input |
+
+### Pin map
+
+Defined in `src/Config/Pins.h`, which is the single place to change if the
+wiring moves.
+
+| Signal | GPIO | |
+|---|---|---|
+| Pan STEP / DIR / EN | 4 / 5 / 6 | |
+| Tilt STEP / DIR / EN | 7 / 15 / 16 | |
+| Microstep MS1 / MS2 / MS3 | 9 / 10 / 11 | not in the wiring diagram — see the note in `Pins.h` |
+| Status LED | 2 | |
+| External trigger in | 8 | `INPUT_PULLDOWN`; drive HIGH to fire |
+| Play button | 1 | active-low |
+| Stop button | 17 | active-low |
+| BOOT button | 0 | strapping pin; unused by firmware |
+
+**GPIO 26–37 are unavailable on this module** — 26–32 are the SPI flash and
+33–37 the octal PSRAM (the "R8"). 19/20 are native USB and 43/44 are the
+serial monitor's UART.
+
+**The GPIOs are 3.3 V and are not 5 V tolerant.** A 5 V trigger source must
+be dropped to 3.3 V first (resistor divider, or an optocoupler for full
+isolation) — wiring 5 V straight in can destroy the pin or the chip. The
+A4988s themselves accept the S3's 3.3 V logic directly; tie their VDD to
+3.3 V so the logic thresholds match.
 
 ### Pinout (`src/Config/Pins.h`)
 
@@ -57,8 +84,9 @@ This is a standard [PlatformIO](https://platformio.org/) project.
 
 ```bash
 # from the ui-motor-project/ directory:
-pio run                       # build the default env (esp32dev)
-pio run -e esp32-s3-devkitc-1 # build the reserved S3 target
+pio run                  # build firmware for the ESP32-S3-N16R8
+pio run -t upload        # flash it
+pio run -t uploadfs      # flash the web UI (data/) into LittleFS
 ```
 
 Requirements: PlatformIO Core (`pip install platformio`) or the PlatformIO
@@ -117,7 +145,7 @@ values used before anything has been saved.
 
 ```
 ui-motor-project/
-├── platformio.ini          # build config: esp32dev (default) + esp32-s3 envs, LittleFS
+├── platformio.ini          # build config: esp32-s3-devkitc-1 (N16R8), LittleFS
 ├── README.md               # this file
 ├── src/                     # firmware (C++17)
 │   ├── main.cpp             # composition root: constructs & wires modules, owns loop()
@@ -211,7 +239,7 @@ boundaries were chosen so each can be added without a rewrite:
 | Additional axes (e.g. Slider) | Reuse `Axis`/`StepperMotor` as-is; extend `AxisManager` aggregation + composition root (see handover §7). |
 | Bluetooth control | Alternative transport alongside `WebSocketManager`, feeding the same `CommandRouter`. |
 | OTA updates | New `OTA` module in `setup()`; no motion-path changes. |
-| ESP32-S3 support | Build env already reserved; add an S3 pin map in `Config/`. |
+| More panel buttons | Reuse `PanelButton` in `main.cpp`; add the pin to `Config/Pins.h`. |
 | Display brightness | `settingsSet` field + a `Display` module. |
 
 ---
