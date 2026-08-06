@@ -104,6 +104,63 @@ libraries below are fetched automatically on the first build.
 
 ## Flash Instructions
 
+### First flash, step by step
+
+Assumes a fresh Windows machine and the VS Code route, which is the easier
+one. Everything after step 4 is identical on macOS and Linux.
+
+1. **Install VS Code**, then its **PlatformIO IDE** extension (Extensions
+   sidebar → search `PlatformIO IDE` → Install). The first launch downloads
+   its toolchain and takes a few minutes.
+
+2. **Get the code.**
+   ```bash
+   git clone https://github.com/mario-ghaly/mario-ghaly.git
+   cd mario-ghaly
+   git checkout claude/ui-motor-project-dn4efi
+   ```
+
+3. **Open the right folder.** In VS Code use *File → Open Folder* and pick
+   **`ui-motor-project/`** — not the repository root. PlatformIO only
+   recognises a project by the `platformio.ini` sitting directly inside the
+   folder you opened.
+
+4. **Plug the board into the USB socket labelled `UART`,** not the one
+   labelled `USB`. If Windows shows no new COM port, install the bridge
+   driver — CH340 or CP210x depending on the board — then replug.
+
+5. **Build.** PlatformIO toolbar (bottom bar) → **✓ Build**, or:
+   ```bash
+   pio run
+   ```
+   The very first build also downloads the espressif32 platform, so give it
+   time. It should end with `SUCCESS`.
+
+6. **Upload the firmware.** Toolbar → **→ Upload**, or:
+   ```bash
+   pio run -t upload
+   ```
+
+7. **Upload the web UI** — a *separate* step, and the one people miss.
+   In the PlatformIO sidebar: *Project Tasks → esp32-s3-devkitc-1 →
+   Platform → **Upload Filesystem Image***, or:
+   ```bash
+   pio run -t uploadfs
+   ```
+
+8. **Watch it boot.** Toolbar → **🔌 Monitor**, or `pio device monitor`.
+   Confirm it reports 16 MB flash and 8 MB PSRAM, and prints its AP details.
+
+9. **Connect.** On your phone or laptop join the WiFi network
+   `PanTilt-Setup-XXXXXX` (password `pantilt123`), then open
+   **http://192.168.4.1**. Set your real WiFi under *Settings → WiFi*; from
+   then on it joins your network automatically at boot.
+
+**If upload fails to start:** hold **BOOT**, tap **RESET**, release **BOOT**,
+and retry — some S3 boards have no auto-reset circuit.
+
+### What gets uploaded
+
 Two artifacts must be uploaded: the **firmware** and the **LittleFS
 filesystem image** (the Web UI in `data/` is served from flash, not compiled
 into the binary).
